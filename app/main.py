@@ -22,7 +22,7 @@ Session = sessionmaker(engine, expire_on_commit=False)
 Base = declarative_base()
 pool = ThreadPoolExecutor(max_workers=2)
 OPERATIONS = {'csv_to_xlsx': ('.csv', '.xlsx'), 'xlsx_to_csv': ('.xlsx', '.csv'),
-              'xlsx_to_pdf': ('.xlsx', '.pdf'), 'validate': (None, '.csv')}
+              'xlsx_to_pdf': ('.xlsx', '.pdf'), 'validate': (None, '.xlsx')}
 MAX_BYTES = 10 * 1024 * 1024
 
 

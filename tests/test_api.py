@@ -11,7 +11,7 @@ from app.main import app
 
 def test_upload_process_download():
     with TestClient(app) as client:
-        response = client.post('/api/jobs', data={'operation': 'csv_to_xlsx', 'separator': ';'},
+        response = client.post('/api/jobs', data={'operation': 'validate', 'separator': ';'},
                                files={'file': ('sales.csv', b'id;value\n001;10\n', 'text/csv')})
         assert response.status_code == 202
         job = response.json()
@@ -25,6 +25,12 @@ def test_upload_process_download():
         download = client.get(job['download_url'])
         assert download.status_code == 200
         assert download.content.startswith(b'PK')
+        assert 'resultado.xlsx' in download.headers['content-disposition']
+        from io import BytesIO
+        from openpyxl import load_workbook
+        workbook = load_workbook(BytesIO(download.content))
+        assert workbook.sheetnames == ['Ocorrências', 'Resumo']
+        workbook.close()
 
 
 def test_rejects_incompatible_and_empty_files():

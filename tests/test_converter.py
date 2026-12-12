@@ -1,4 +1,3 @@
-import csv
 from pathlib import Path
 from uuid import uuid4
 import unittest
@@ -31,13 +30,27 @@ class ConversionTests(unittest.TestCase):
     def test_validation_reports_missing_and_duplicate(self):
         source = self.folder / 'input.csv'
         source.write_text('id;produto\n1;Caneta\n1;Caneta\n2;\n', encoding='utf-8')
-        output = self.folder / 'issues.csv'
+        output = self.folder / 'issues.xlsx'
         result = convert(source, output, 'validate', ';', 0)
         self.assertEqual(result['issues'], 2)
-        with output.open(encoding='utf-8-sig', newline='') as stream:
-            records = list(csv.DictReader(stream))
-        self.assertEqual(records[0]['linha'], '3')
-        self.assertEqual(records[1]['coluna'], 'produto')
+        workbook = load_workbook(output)
+        records = list(workbook['Ocorrências'].values)
+        self.assertEqual(records[0], ('linha', 'coluna', 'problema'))
+        self.assertEqual(records[1], (3, '*', 'Linha duplicada'))
+        self.assertEqual(records[2], (4, 'produto', 'Valor vazio'))
+        self.assertEqual(workbook['Resumo']['B4'].value, 2)
+        workbook.close()
+
+    def test_validation_without_issues(self):
+        source = self.folder / 'input.csv'
+        source.write_text('id;produto\n1;Caneta\n', encoding='utf-8')
+        output = self.folder / 'issues.xlsx'
+        result = convert(source, output, 'validate', ';', 0)
+        self.assertEqual(result['issues'], 0)
+        workbook = load_workbook(output)
+        self.assertEqual(workbook['Ocorrências'].max_row, 1)
+        self.assertEqual(workbook['Resumo']['B5'].value, 'Nenhuma ocorrência encontrada')
+        workbook.close()
 
     def test_excel_selects_sheet_and_neutralizes_formula(self):
         source = self.folder / 'input.xlsx'

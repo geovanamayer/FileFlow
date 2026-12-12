@@ -7,7 +7,7 @@ Plataforma de conversão e validação de arquivos, com Python e FastAPI. Primei
 - Site responsivo em português com upload e acompanhamento de execuções.
 - CSV → Excel, Excel → CSV e Excel → PDF tabular.
 - Seleção de separador CSV e aba Excel (índice iniciado em zero).
-- Relatório CSV de células vazias e linhas duplicadas.
+- Relatório Excel (.xlsx) de células vazias e linhas duplicadas, com abas Ocorrências e Resumo.
 - Histórico persistido, consulta de status e download via API.
 - Modo local com SQLite e executor em segundo plano; configuração Docker com PostgreSQL, Redis e Celery.
 

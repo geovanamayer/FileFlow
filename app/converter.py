@@ -1,11 +1,11 @@
 import csv
-import io
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 import pandas as pd
 from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font, PatternFill, Alignment
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
@@ -94,9 +94,33 @@ def convert(source: Path, target: Path, operation: str, separator: str, sheet: i
             for column, value in zip(headers, row):
                 if not str(value).strip():
                     issues.append((number, column, 'Valor vazio'))
-        with target.open('w', encoding='utf-8-sig', newline='') as stream:
-            writer = csv.writer(stream)
-            writer.writerow(['linha', 'coluna', 'problema'])
-            writer.writerows([[safe_csv(v) for v in row] for row in issues])
+        workbook = Workbook()
+        ws = workbook.active
+        ws.title = 'Ocorrências'
+        ws.append(['linha', 'coluna', 'problema'])
+        for number, column, problem in issues:
+            ws.append([number, column, problem])
+            # Treat uploaded column names as text, never executable formulas.
+            ws.cell(ws.max_row, 2).data_type = 's'
+        for cell in ws[1]:
+            cell.font = Font(bold=True, color='FFFFFF')
+            cell.fill = PatternFill('solid', fgColor='243E8D')
+        for column, width in [('A', 12), ('B', 30), ('C', 45)]:
+            ws.column_dimensions[column].width = width
+        for row in ws.iter_rows(min_row=2):
+            for cell in row:
+                cell.alignment = Alignment(vertical='top', wrap_text=True)
+        ws.freeze_panes = 'A2'
+        ws.auto_filter.ref = ws.dimensions
+        summary = workbook.create_sheet('Resumo')
+        summary.append(['Indicador', 'Resultado'])
+        summary.append(['Linhas verificadas', len(rows)])
+        summary.append(['Colunas verificadas', len(headers)])
+        summary.append(['Ocorrências', len(issues)])
+        summary.append(['Status', 'Problemas encontrados' if issues else 'Nenhuma ocorrência encontrada'])
+        summary.column_dimensions['A'].width = 28
+        summary.column_dimensions['B'].width = 40
+        workbook.save(target)
+        workbook.close()
         return {'rows': len(rows), 'columns': len(headers), 'issues': len(issues)}
     return {'rows': len(rows), 'columns': len(headers)}
