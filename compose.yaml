@@ -1,0 +1,41 @@
+services:
+  api:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment: &environment
+      DATABASE_URL: postgresql+psycopg://fileflow:local_demo_only@db:5432/fileflow
+      REDIS_URL: redis://redis:6379/0
+      FILEFLOW_QUEUE: celery
+      FILEFLOW_STORAGE: /data
+    volumes: ["files:/data"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  worker:
+    build: .
+    command: celery -A app.worker.celery worker --loglevel=info --concurrency=2
+    environment: *environment
+    volumes: ["files:/data"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fileflow
+      POSTGRES_PASSWORD: local_demo_only
+      POSTGRES_DB: fileflow
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fileflow"]
+      interval: 5s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+volumes:
+  files:
+  database:
