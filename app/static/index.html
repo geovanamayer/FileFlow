@@ -1,18 +1,25 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=2"></head>
 <body>
 <header><a class="brand" href="/">▦ FileFlow</a><span>Conversão e qualidade de dados</span><a href="/docs">Documentação da API</a></header>
 <main>
 <section class="intro"><span class="eyebrow">SEU FLUXO DE ARQUIVOS, SIMPLIFICADO</span><h1>Do arquivo bruto<br>ao próximo passo.</h1><p>Converta planilhas e encontre inconsistências em um só lugar. Envie seu arquivo e acompanhe o processamento.</p></section>
 <div class="layout"><section class="panel"><h2>Prepare seu arquivo</h2><form id="upload">
-<label for="operation">O que você quer fazer?</label><select id="operation" name="operation"><option value="csv_to_xlsx">CSV para Excel</option><option value="xlsx_to_csv">Excel para CSV</option><option value="xlsx_to_pdf">Excel para PDF</option><option value="validate">Verificar dados de CSV ou Excel</option></select>
+<label for="operation">O que você quer fazer?</label><select id="operation" name="operation"><option value="clean">Limpar dados e baixar Excel</option><option value="csv_to_xlsx">CSV para Excel</option><option value="xlsx_to_csv">Excel para CSV</option><option value="xlsx_to_pdf">Excel para PDF</option><option value="validate">Verificar dados de CSV ou Excel</option></select>
 <label class="drop" for="file"><strong>Escolha um arquivo</strong><span id="file-name">CSV ou XLSX · até 10 MB</span><input id="file" name="file" type="file" accept=".csv,.xlsx" required></label>
-<div class="options"><div><label for="separator">Separador do CSV</label><select id="separator" name="separator"><option value=";">Ponto e vírgula (;)</option><option value=",">Vírgula (,)</option><option value="|">Barra vertical (|)</option></select></div><div><label for="sheet">Número da aba Excel</label><input id="sheet" name="sheet" type="number" min="0" value="0"><small>A primeira aba é 0.</small></div></div>
+<div class="options"><div><label for="separator">Separador do CSV</label><select id="separator" name="separator"><option value="auto">Automático</option><option value="&#9;">Tabulação</option><option value=";">Ponto e vírgula (;)</option><option value=",">Vírgula (,)</option><option value="|">Barra vertical (|)</option></select></div><div><label for="sheet">Número da aba Excel</label><input id="sheet" name="sheet" type="number" min="0" value="0"><small>A primeira aba é 0.</small></div></div>
+<fieldset id="cleaning"><legend>Limpeza opcional</legend>
+<label><input type="checkbox" name="trim"> Remover espaços nas extremidades</label>
+<label><input type="checkbox" name="drop_empty"> Excluir linhas totalmente vazias</label>
+<label><input type="checkbox" name="deduplicate"> Remover linhas iguais e manter a primeira</label>
+<small>Os dados serão exportados como texto. O original permanece intacto.</small></fieldset>
 <p class="note">O PDF é uma tabela dos dados, sem preservar o layout original. Fórmulas são exportadas como texto. CSV deve estar em UTF-8.</p>
+<button type="button" class="secondary" id="preview">Pré-visualizar dados</button>
+<div id="sample" aria-live="polite"></div>
 <button id="submit" type="submit">Processar arquivo</button><p id="message" role="status" aria-live="polite"></p>
 </form></section>
-<aside class="panel details"><span class="badge">PRIMEIRA VERSÃO</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Ambiente local de demonstração, sem contas de usuário. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
+<aside class="panel details"><span class="badge">FILEFLOW 0.2</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Ambiente local de demonstração, sem contas de usuário. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
 <section class="history"><div class="section-title"><h2>Processamentos recentes</h2><button class="secondary" id="refresh" type="button">Atualizar</button></div><div id="jobs" aria-live="polite"><p>Nenhum arquivo processado ainda.</p></div></section>
 <footer>FileFlow · Backend, automação e dados.<span>Word e PDF para Word estão no roteiro de evolução.</span></footer>
-</main><script src="/static/app.js"></script></body></html>
+</main><script src="/static/app.js?v=2"></script></body></html>

@@ -40,3 +40,36 @@ def test_rejects_incompatible_and_empty_files():
         assert client.post('/api/jobs', data={'operation': 'csv_to_xlsx'},
                            files={'file': ('empty.csv', b'')}).status_code == 422
         assert client.get('/api/jobs/unknown/download').status_code == 404
+
+
+def test_clean_preview_matches_download():
+    from io import BytesIO
+    from openpyxl import load_workbook
+    content = b'id|name\n001| Ana \n001|Ana\n|\n002|\n'
+    data = dict(operation='clean', trim=True, drop_empty=True, deduplicate=True)
+    with TestClient(app) as client:
+        def upload(endpoint):
+            return client.post('/api/' + endpoint, data=data, files={'file': ('a.csv', content)}).json()
+        preview = upload('preview')
+        assert preview['rows'] == [['001', 'Ana'], ['002', '']]
+        assert preview['metrics']['separator'] == '|'
+        job = upload('jobs')
+        for _ in range(100):
+            job = client.get('/api/jobs/' + job['id']).json()
+            if job['download_url']:
+                break
+            time.sleep(.03)
+        assert job['metrics'] == preview['metrics']
+        book = load_workbook(BytesIO(client.get(job['download_url']).content))
+        assert list(book.active.values) == [('id', 'name'), ('001', 'Ana'), ('002', None)]
+        book.close()
+
+
+def test_preview_limit_and_quoted_csv():
+    with TestClient(app) as client:
+        for sep in [';', ',', '|', '\t']:
+            content = ('id' + sep + 'name\n' + ('001' + sep + '"Ana, Maria"\n') * 12).encode()
+            result = client.post('/api/preview', data={'operation': 'validate'},
+                                 files={'file': ('a.csv', content)}).json()
+            assert result['metrics']['rows'] == 12
+            assert result['rows'] == [['001', 'Ana, Maria']] * 10

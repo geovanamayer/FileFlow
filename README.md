@@ -78,3 +78,15 @@ python -m pytest -q
 - Idempotência e recuperação de execuções interrompidas.
 - Word → PDF e avaliação de PDF → Word/OCR.
 - Sugestão de mapeamento de colunas por IA, sujeita a confirmação.
+
+## Prévia e limpeza (0.2)
+
+Escolha Limpar dados e baixar Excel. Marque as regras desejadas e clique em Pré-visualizar dados.
+A prévia envia o arquivo ao servidor local, descarta a cópia após a leitura e mostra até 10 linhas.
+O processamento usa o arquivo inteiro. Primeiro corta espaços nas extremidades dos valores,
+depois remove linhas totalmente vazias e por último elimina repetições exatas, mantendo a primeira.
+Cada regra é opcional. A saída é uma nova planilha de texto da aba selecionada.
+
+POST /api/preview aceita os mesmos campos de /api/jobs. Use operation=clean com os booleanos
+trim, drop_empty e deduplicate. Para CSV, separator=auto considera ponto e vírgula, vírgula,
+barra vertical e tabulação. Se houver ambiguidade, selecione manualmente.

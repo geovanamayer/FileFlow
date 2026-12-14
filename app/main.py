@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
@@ -6,13 +7,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Request, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import JSON, Column, DateTime, String, create_engine, select
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-from app.converter import convert
+from app.converter import convert, prepare, SEPARATORS
 
 ROOT = Path(__file__).resolve().parent
 STORAGE = Path(os.environ.get('FILEFLOW_STORAGE', 'runtime')).resolve()
@@ -21,7 +22,7 @@ engine = create_engine(os.environ.get('DATABASE_URL', 'sqlite:///' + str(STORAGE
 Session = sessionmaker(engine, expire_on_commit=False)
 Base = declarative_base()
 pool = ThreadPoolExecutor(max_workers=2)
-OPERATIONS = {'csv_to_xlsx': ('.csv', '.xlsx'), 'xlsx_to_csv': ('.xlsx', '.csv'),
+OPERATIONS = {'clean': (None, '.xlsx'), 'csv_to_xlsx': ('.csv', '.xlsx'), 'xlsx_to_csv': ('.xlsx', '.csv'),
               'xlsx_to_pdf': ('.xlsx', '.pdf'), 'validate': (None, '.xlsx')}
 MAX_BYTES = 10 * 1024 * 1024
 
@@ -49,7 +50,9 @@ def run_job(job_id):
         job.status = 'processing'
         session.commit()
         try:
-            job.metrics = convert(Path(job.source), Path(job.output), job.operation, job.separator, int(job.sheet))
+            config = Path(job.source).with_name('options.json')
+            options = json.loads(config.read_text()) if config.exists() else {}
+            job.metrics = convert(Path(job.source), Path(job.output), job.operation, job.separator, int(job.sheet), options)
             job.status = 'completed'
         except Exception as exc:
             logging.exception('Importação %s falhou', job_id)
@@ -71,7 +74,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title='FileFlow', version='0.1.0', lifespan=lifespan)
+app = FastAPI(title='FileFlow', version='0.2.0', lifespan=lifespan)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 
@@ -92,10 +95,13 @@ def public(job):
             'download_url': f'/api/jobs/{job.id}/download' if job.status == 'completed' else None}
 
 
+@app.post('/api/preview')
 @app.post('/api/jobs', status_code=202)
-async def submit(file: UploadFile = File(...), operation: str = Form(...),
-                 separator: str = Form(';'), sheet: int = Form(0)):
-    if operation not in OPERATIONS or separator not in (',', ';', '\t', '|') or sheet < 0:
+async def submit(request: Request, file: UploadFile = File(...), operation: str = Form(...),
+                 separator: str = Form('auto'), sheet: int = Form(0),
+                 trim: bool = Form(False), drop_empty: bool = Form(False),
+                 deduplicate: bool = Form(False)):
+    if operation not in OPERATIONS or separator not in (*SEPARATORS, 'auto') or sheet < 0:
         raise HTTPException(422, 'Operação, separador ou aba inválidos.')
     extension = Path(file.filename or '').suffix.lower()
     expected, output_extension = OPERATIONS[operation]
@@ -121,6 +127,21 @@ async def submit(file: UploadFile = File(...), operation: str = Form(...),
         raise
     finally:
         await file.close()
+    options = dict(trim=trim, drop_empty=drop_empty, deduplicate=deduplicate) if operation == 'clean' else {}
+    if request.url.path.endswith('/preview'):
+        from starlette.concurrency import run_in_threadpool
+        try:
+            headers, rows, metrics = await run_in_threadpool(prepare, source, separator, sheet, options)
+            return {'headers': headers, 'rows': rows[:10], 'metrics': metrics}
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(422, 'Confira o formato do arquivo e o separador.') from exc
+        finally:
+            source.unlink(missing_ok=True)
+            folder.rmdir()
+    if options:
+        (folder / 'options.json').write_text(json.dumps(options))
     with Session() as session:
         job = Job(id=identifier, filename=(file.filename or 'arquivo')[:255], operation=operation,
                   separator=separator, sheet=str(sheet), source=str(source), output=str(output))

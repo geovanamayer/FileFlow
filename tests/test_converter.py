@@ -66,6 +66,21 @@ class ConversionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             convert(source, output, 'xlsx_to_csv', ';', 9)
 
+    def test_formatting_does_not_extend_data(self):
+        source = self.folder / 'formatted.xlsx'
+        book = Workbook()
+        ws = book.active
+        ws.append(['id', 'produto'])
+        ws['A3'] = '0001'
+        ws['XFD1048576'].number_format = '0.00'
+        book.save(source)
+        from app.converter import read_table
+        self.assertEqual(read_table(source, ';'), (['id', 'produto'], [['', ''], ['0001', '']]))
+        ws['A50002'] = 'fora do limite'
+        book.save(source)
+        with self.assertRaisesRegex(ValueError, 'Limite'):
+            read_table(source, ';')
+
     def test_pdf_is_created(self):
         source = self.folder / 'input.xlsx'
         workbook = Workbook()
