@@ -207,6 +207,56 @@ function dashboard(columns, url, original, id, metrics, format) {
   };
   const download = $('biPdf');
   const summary = $('summaryPdf');
+  const palettes = [
+    ['#115b82','#00ac92','#ebac42','#de6066','#7764c3','#489adc'],
+    ['#146957','#65b66a','#bbbe53','#df7340','#4897a1','#918568'],
+    ['#b84937','#ff985b','#dda62b','#a63573','#8554ab','#40759f'],
+    ['#6845ce','#4989ee','#23adae','#e55393','#c886e3','#efaf55']
+  ];
+  const picker = $('paletteName');
+  const swatches = $('swatches');
+  let colors = palettes[0].slice();
+  try {
+    const saved = JSON.parse(localStorage.getItem('fileflow.palette'));
+    if (Array.isArray(saved) && saved.length===6 && saved.every(c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c))) colors=saved;
+  } catch {}
+  swatches.replaceChildren();
+  function repaint() {
+    const index = palettes.findIndex(p=>p.join()===colors.join());
+    picker.selectedIndex = index < 0 ? 4 : index;
+    colors.forEach((c,i)=>swatches.children[i].value=c);
+    try { localStorage.setItem('fileflow.palette',JSON.stringify(colors)); } catch {}
+    if (result) {
+      overview(result.overview);
+      draw();
+    }
+  }
+  colors.forEach((c,i)=>{
+    const input = document.createElement('input');
+    input.type='color';
+    input.title='Editar cor '+(i+1);
+    input.setAttribute('aria-label',input.title);
+    input.oninput=()=>{ colors[i]=input.value; repaint(); };
+    swatches.append(input);
+  });
+  picker.onchange=()=>{
+    if (picker.selectedIndex===4) {swatches.firstChild.focus(); return;}
+    colors=palettes[picker.selectedIndex].slice();
+    repaint();
+  };
+  $('shuffleColors').onclick=()=>{
+    const seed=Math.random()*6;
+    colors=colors.map((_,i)=>{
+      const h=(seed+i*2.29)%6;
+      const channel=n=>{
+        const k=(h+n)%6;
+        return Math.round(255*(0.48-0.32*Math.max(-1,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');
+      };
+      return '#'+channel(0)+channel(4)+channel(2);
+    });
+    repaint();
+  };
+  repaint();
   function overview(data) {
     if (!data) return;
     $('overview').hidden = false;
@@ -214,6 +264,7 @@ function dashboard(columns, url, original, id, metrics, format) {
     metrics($('summaryCards'),data.cards);
     const panels = $('summaryPanels');
     panels.replaceChildren();
+    Array.from($('summaryCards').children).forEach((box,i)=>box.style.borderLeft='5px solid '+colors[i]);
     for (const panel of data.panels) {
       const box = element('article','');
       const label = panel.title+' · '+panel.items.length+' de '+panel.size;
@@ -232,15 +283,57 @@ function dashboard(columns, url, original, id, metrics, format) {
         box.append(element('h3',label));
         if (!panel.items.length) box.append(element('p','Sem ocorrências'));
       }
-      const max = Math.max(...panel.items.map(pair=>pair[1]));
-      for (const [key,value] of panel.items) {
-        const row = element('div','','frequency');
-        const bar = document.createElement('progress');
-        bar.max = max;
-        bar.value = value;
-        bar.setAttribute('aria-label',key);
-        row.append(element('span',key),bar,element('strong',format(value)));
-        box.append(row);
+      if (panel.index == null && panel.items.length) {
+        const table = element('table','');
+        const head = table.createTHead().insertRow();
+        for (const name of ['Coluna','Ocorrência','Células']) head.append(element('th',name));
+        const body = table.createTBody();
+        for (const [key,n] of panel.items) {
+          const row=body.insertRow();
+          const pos=key.lastIndexOf(' · ');
+          const issue=key.slice(pos+3);
+          row.insertCell().textContent=key.slice(0,pos);
+          const cell=row.insertCell();
+          cell.textContent=issue;
+          cell.style.borderLeft='4px solid '+colors[issue==='erros'?3:2];
+          row.insertCell().textContent=format(n);
+        }
+        box.append(table);
+      } else if (panel.index != null) {
+        const total=panel.items.reduce((n,p)=>n+p[1],0);
+        const donut = !panels.children.length && panel.items.length===panel.size;
+        const chart=element('div','',donut?'ringChart':'rankChart');
+        const legend=element('div','','rankList');
+        const stops=[];
+        let offset=0;
+        panel.items.forEach(([key,n],i)=>{
+          const color=colors[panels.children.length>1?0:i];
+          const row=element('div','','rankRow');
+          row.append(element('span',key));
+          if (donut) {
+            const percent=n/total*100;
+            stops.push(color+' '+offset+'% '+(offset+percent)+'%');
+            offset+=percent;
+            row.style.borderLeft='6px solid '+color;
+            row.append(element('strong',format(n)),element('span',percent.toFixed(1).replace('.',',')+'%'));
+          } else {
+            const track=element('div','','rankTrack');
+            const bar=element('div','');
+            bar.style.width=(100*n/panel.items[0][1])+'%';
+            bar.style.backgroundColor=color;
+            track.append(bar);
+            row.append(track,element('strong',format(n)));
+          }
+          legend.append(row);
+        });
+        if (donut) {
+          const ring=element('div','','summaryRing');
+          ring.style.background='conic-gradient('+stops.join(',')+')';
+          ring.append(element('strong',format(total)));
+          chart.append(ring);
+        }
+        chart.append(legend);
+        box.append(chart);
       }
       panels.append(box);
     }
@@ -282,11 +375,11 @@ function dashboard(columns, url, original, id, metrics, format) {
     if (!pie) svg.append(svgNode('path',{d:'M10 '+y(0)+' h540',stroke:'currentColor',opacity:.5}));
     if (type === 'line') {
       svg.append(svgNode('polyline',{points:values.map((v,i)=>x(i)+','+y(v)).join(' '),
-        fill:'none',stroke:'#5289ed','stroke-width':3}));
+        fill:'none',stroke:colors[0],'stroke-width':3}));
     }
     let offset = 0;
     points.forEach(([key,v],i)=>{
-      const color = pie ? 'hsl('+((215+i*137.5)%360)+' 65% 54%)' : v<0 ? '#e27765' : '#5085ea';
+      const color = pie ? (colors[i] || ['#557936','#8672e3','#ad546a','#3984bf','#b49630','#32745b'][i-6]) : v<0 ? colors[3] : colors[0];
       let shape;
       if (pie) {
         const length = 100*v/sum;
@@ -328,7 +421,7 @@ function dashboard(columns, url, original, id, metrics, format) {
     const body = new FormData();
     if (original) for (const [k,v] of original) body.append(k,v);
     const query = {group:+group.value,metric:+metric.value,field:+field.value,op:op.value,
-      dateIndex:+dateIndex.value,start:start.value,end:end.value,term:term.value,smart:true,kind:kind.value,...extra};
+      dateIndex:+dateIndex.value,start:start.value,end:end.value,term:term.value,smart:true,colors,kind:kind.value,...extra};
     body.set('dashboard',JSON.stringify(query));
     return body;
   }

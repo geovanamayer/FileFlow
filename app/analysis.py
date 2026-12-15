@@ -133,7 +133,7 @@ def summarize(rows, headers, options):
         report['overview'] = overview(headers, selected)
         if query.get('summaryPdf'):
             scope = 'Todas as colunas' if field == -1 else headers[field]
-            return overview_pdf(report['overview'], scope, query['term'].strip(), period)
+            return overview_pdf(report['overview'], scope, query['term'].strip(), period, query.get('colors'))
     if query.get('smart') or query.get('pdf'):
         from .dashboard import charts, pdf
         report['charts'] = charts(report, dimension, op, query.get('kind', 'auto'))
@@ -141,7 +141,7 @@ def summarize(rows, headers, options):
             calc = dict(count='Contagem', sum='Soma', mean='Média', min='Mínimo', max='Máximo')[op]
             measure = calc if op == 'count' else calc + ' de ' + headers[metric]
             scope = 'Todas as colunas' if field == -1 else headers[field]
-            return pdf(report, measure, headers[group], scope, query['term'].strip())
+            return pdf(report, measure, headers[group], scope, query['term'].strip(), query.get('colors'))
     return report
 
 

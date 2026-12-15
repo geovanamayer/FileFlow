@@ -224,3 +224,31 @@ body{isolation:isolate}
 @keyframes pdfGear{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#bi button[aria-busy=true]::before{animation:none}}
 @media(max-width:720px){#summaryPanels{grid-template-columns:1fr}#summaryCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#paletteBox{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:20px 0;padding:15px;border:1px solid #869ac766;border-radius:12px}
+#paletteBox label{margin:0;min-width:155px}
+#swatches{display:flex;gap:6px;margin-top:6px}
+#swatches input{cursor:pointer;width:34px;height:34px;border-radius:9px;border:1px solid #8299ba88;padding:2px;background:transparent}
+#swatches input::-webkit-color-swatch-wrapper{padding:0}
+#swatches input::-webkit-color-swatch{border-radius:6px;border:0}
+#overview{--tile:#fff;background:#eef3f8;padding:14px;border-radius:15px;container-type:inline-size}
+[data-theme=dark] #overview{--tile:#1b2c42;background:#0f1e30}
+#overview>.section-title{background:#062b40;color:white;border-radius:10px;padding:12px 16px}
+#overview>.section-title h2{margin:0;color:white}
+#overview .metric,#summaryPanels article{background:var(--tile)}
+#summaryPanels article{min-width:0;display:flex;flex-direction:column;gap:12px}
+#summaryPanels article button{text-align:left;width:100%;font-weight:700}
+#summaryPanels table{width:100%;min-width:0;table-layout:fixed;font-size:.82rem}
+#summaryPanels :is(th,td){padding:7px;white-space:normal;overflow-wrap:anywhere}
+#summaryPanels th{background:#062b40;color:white}
+#summaryPanels :is(td,th):last-child{text-align:right;width:24%}
+.ringChart{display:flex;align-items:center;gap:15px;margin:auto 0}
+.summaryRing{display:grid;place-items:center;flex:0 0 33%;aspect-ratio:1;border-radius:50%}
+.summaryRing strong{display:grid;place-items:center;width:68%;height:68%;background:var(--tile);border-radius:50%}
+.rankList{min-width:0;flex:1}
+.rankRow{display:grid;grid-template-columns:44% 1fr auto;gap:8px;align-items:center;margin:10px 0;font-size:.83rem}
+.ringChart .rankRow{grid-template-columns:1fr auto auto;padding-left:7px}
+.rankTrack{border-radius:5px;background:#8ba2bc33}
+.rankTrack div{height:10px;min-width:2px;border-radius:5px}
+@container(max-width:760px){#summaryPanels{grid-template-columns:1fr}#summaryCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:370px){.ringChart{display:block}.summaryRing{width:115px;margin:auto}#summaryPanels article{padding:8px}#summaryCards{grid-template-columns:1fr}}

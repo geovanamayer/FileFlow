@@ -373,3 +373,13 @@ def test_filtered_overview():
     assert data['panels'][1]['items'] == [['A', 1]]
     query.update(summaryPdf=True)
     assert run().body.count(b'/Type /Page\n') == 1
+
+    colors = ['#304578', '#004477', '#33AACD', '#5555FF', '#773388', '#004557']
+    query.update(colors=colors)
+    assert run().body.startswith(b'%PDF')
+    import pytest
+    from fastapi import HTTPException
+    query.update(colors=['invalid']*6)
+    with pytest.raises(HTTPException) as err:
+        run()
+    assert err.value.status_code == 422

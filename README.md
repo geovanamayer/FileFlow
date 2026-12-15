@@ -1,5 +1,9 @@
 # FileFlow
 
+## 0.7.1 · Cores do painel
+
+Escolha uma das quatro paletas, edite as seis cores ou use Sortear cores. O navegador guarda a preferência localmente. O resumo e os gráficos detalhados usam a seleção nas exportações PDF. A rosca só aparece quando todos os grupos cabem no quadro. Os percentuais consideram os registros válidos da dimensão.
+
 ## 0.7 · Visão geral automática
 
 Ao analisar um arquivo, os filtros de texto e período atualizam o resumo. A visão geral prioriza até três dimensões categóricas, com até seis grupos por quadro. Vazios e erros reconhecidos do Excel ficam fora das contagens por grupo. O quadro de qualidade lista erros e lacunas em colunas parcialmente preenchidas. A contagem de erros considera células, inclusive quando várias pertencem à mesma linha. Clique nos títulos para explorar as colunas. Baixe o resumo em página única ou os gráficos personalizados em páginas individuais.

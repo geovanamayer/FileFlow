@@ -1,4 +1,5 @@
 """Gráficos locais para o painel e o relatório em PDF."""
+import re
 from io import BytesIO
 
 from fastapi import HTTPException, Response
@@ -24,15 +25,25 @@ def fmt(n):
     return f'{n:,.4f}'.rstrip('0').rstrip('.').translate(str.maketrans(',.', '.,'))
 
 
-def pdf(report, measure, group, scope, term):
+def palette_for(colors):
+    if colors is None:
+        return ['#115B82', '#00AC92', '#EBAC42', '#DE6066', '#7764C3', '#489ADC']
+    if not isinstance(colors, list) or len(colors) != 6 or not all(
+            isinstance(c, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', c) for c in colors):
+        raise HTTPException(422, 'Escolha seis cores válidas.')
+    return colors
+
+
+def pdf(report, measure, group, scope, term, colors=None):
     if not report['charts']:
         raise HTTPException(422, 'Não há gráfico disponível para esta seleção.')
     buf = BytesIO()
     c = Canvas(buf, pagesize=(842, 595))
     c.setTitle('FileFlow | Painel de BI')
-    ink, blue = '#172950', '#345FDC'
+    ink, blue = '#172950', palette_for(colors)[0]
     palette = [blue, '#009B92', '#9461C7', '#E88739', '#DF5674', '#538BAC',
                '#557936', '#8672E3', '#AD546A', '#3984BF', '#B49630', '#32745B']
+    palette[:6] = palette_for(colors)
     points = report['points']
     values = [v for _, v in points]
     count = len(points)
@@ -50,17 +61,17 @@ def pdf(report, measure, group, scope, term):
         c.drawString(x, y, text)
 
     for page, kind in enumerate(report['charts'], 1):
-        label(36, 551, 'FILEFLOW    /    ANÁLISE DE DADOS', 12, blue)
+        label(36, 551, 'FILEFLOW    /    ANÁLISE DE DADOS', 12, ink)
         label(36, 510, measure + ' por ' + group, 21)
         label(36, 484, 'Filtro: ' + scope + '  /  ' + (term or 'Todos os valores'))
-        label(36, 466, report.get('period', ''), 10, blue)
+        label(36, 466, report.get('period', ''), 10, ink)
         for i, (name, value) in enumerate([('Resultado', report['total']), ('Linhas filtradas', report['matched']),
                                           ('Linhas usadas', report['used']), ('Grupos', report['groups'])]):
             x = 36 + i*195
             c.setFillColor(HexColor('#EFF4FF'))
             c.roundRect(x, 390, 182, 68, 9, fill=1, stroke=0)
             label(x+12, 435, name)
-            label(x+12, 404, fmt(value), 17, blue, 160)
+            label(x+12, 404, fmt(value), 17, ink, 160)
         low = min(0, *values)
         span = max(0, *values) - low or 1
         step = 460/count
@@ -72,7 +83,7 @@ def pdf(report, measure, group, scope, term):
         for i, (key, value) in enumerate(points):
             x = 36 + (i+.5)*step
             y = zero + value/span*220
-            color = palette[i] if kind == 'pie' else blue
+            color = palette[i] if kind == 'pie' else palette[3] if value < 0 else blue
             c.setFillColor(HexColor(color))
             if kind == 'pie':
                 angle = 360*value/sum(values)
@@ -90,7 +101,7 @@ def pdf(report, measure, group, scope, term):
             if kind != 'pie':
                 label(x-4, 87, i+1)
             row = 348-i*22
-            label(520, row, str(i+1)+'. '+(key or '(vazio)'), 10, color, 170)
+            label(520, row, str(i+1)+'. '+(key or '(vazio)'), 10, ink, 170)
             label(697, row, fmt(value), 10, ink, 110)
         label(36, 40, f"{count} de {report['groups']} grupos exibidos. Indicadores incluem todos os grupos filtrados.", 10)
         label(750, 40, f"{page} / {len(report['charts'])}")
