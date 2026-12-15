@@ -64,6 +64,26 @@ def describe(name, column):
     return result
 
 
+def store_options(headers, rows):
+    options = []
+    codes = [i for i, h in enumerate(headers) if re.fullmatch(r'[0-9]{1,8}', h)]
+    for i, name in enumerate(headers):
+        if re.search(r'(?:^|[ _.-])(loja|filial|unidade)(?:$|[ _.-])', name.casefold()):
+            for value in sorted({r[i] for r in rows if r[i]}, key=str.casefold):
+                options.append(dict(index=i, value=value, label=f'{name} · {value}'))
+        elif len(codes) >= 2 and i in codes:
+            active = any(positive(row[i]) for row in rows)
+            options.append(dict(index=i, label=f'Coluna {name}', disabled=not active))
+    return options
+
+
+def positive(value):
+    try:
+        return number(value) > 0
+    except ValueError:
+        return False
+
+
 def summarize(rows, headers, options):
     try:
         query = json.loads(options)
@@ -97,9 +117,19 @@ def summarize(rows, headers, options):
         except (ValueError, TypeError, AttributeError, OverflowError) as exc:
             raise HTTPException(422, 'Confira as datas inicial e final.') from exc
         period = f"{headers[date_index]} de {start or 'início'} até {end or 'fim'}"
+    store = query.get('store')
+    store_label = ''
+    if store is not None:
+        if not isinstance(store, dict) or type(store.get('index')) is not int or not 0 <= store['index'] < len(headers):
+            raise HTTPException(422, 'Escolha uma loja válida.')
+        idx = store['index']
+        exact = store.get('value')
+        store_label = headers[idx] + (' · ' + str(exact) if exact is not None else ' > 0')
     buckets = {}
     selected = []
     for row in rows:
+        if store is not None and (row[idx] != exact if exact is not None else not positive(row[idx])):
+            continue
         if term and not any(term in v.casefold() for v in (row if field == -1 else [row[field]])):
             continue
         if period:
@@ -126,6 +156,7 @@ def summarize(rows, headers, options):
         points.sort(key=lambda pair: number(pair[0]) if pair[0] else math.inf)
     else:
         points.sort(key=lambda pair: -pair[1])
+    period = '  |  '.join(filter(None, [store_label, period]))
     report = dict(period=period, matched=len(selected), used=len(values), groups=len(points),
                 total=aggregate(values) if values else None, points=points[:12])
     if query.get('smart') and selected:
@@ -161,5 +192,5 @@ def analyze(path, separator, sheet, header, dashboard=''):
     duplicates = len(rows) - len(set(map(tuple, rows)))
     columns = [describe(name, col) for name, col in zip(headers, zip(*rows))]
     missing = sum(c['missing'] for c in columns)
-    return dict(rows=len(rows), columns=columns, duplicates=duplicates, missing=missing,
+    return dict(stores=store_options(headers, rows), rows=len(rows), columns=columns, duplicates=duplicates, missing=missing,
                 header=metrics['header_row'], fill=round(100*(1-missing/(len(rows)*len(headers))), 2))

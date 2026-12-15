@@ -99,7 +99,7 @@ function renderAnalysis(data, filename, url, body, id) {
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   $('report').hidden = false;
-  dashboard(data.columns, url, body, id, metrics, format);
+  dashboard(data.columns, url, body, id, metrics, format, data.stores || []);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 });
 
-function dashboard(columns, url, original, id, metrics, format) {
+function dashboard(columns, url, original, id, metrics, format, stores) {
   const controls = $('biControls');
   const {group, metric, field, op, term} = controls.elements;
   const kind = $('chartKind');
@@ -148,6 +148,21 @@ function dashboard(columns, url, original, id, metrics, format) {
     if (c.type === 'Data') dateIndex.add(new Option(c.name,i));
   });
   if (dateIndex.length === 2) dateIndex.selectedIndex = 1;
+  const storeChoice = controls.elements.storeChoice;
+  storeChoice.replaceChildren(new Option('Todas as lojas','-1'));
+  stores.forEach((item,i)=>{
+    const option = new Option(item.label+(item.disabled?' · sem quantidade':'') ,i);
+    option.disabled = !!item.disabled;
+    storeChoice.add(option);
+  });
+  storeChoice.disabled = !stores.length;
+  const hints = [];
+  if (!stores.length) hints.push('Nenhuma coluna de loja identificada.');
+  if (stores.some(s=>s.value == null)) hints.push('Se os códigos numéricos representam lojas, selecione um para considerar só quantidades positivas.');
+  if (stores.length && stores.every(s=>s.disabled)) hints.push('Nenhuma loja com quantidade positiva nesta aba.');
+  dateIndex.disabled = start.disabled = end.disabled = dateIndex.length === 1;
+  if (dateIndex.disabled) hints.push('Período indisponível. Nenhuma coluna de data reconhecida.');
+  $('storeHint').textContent = hints.join(' ');
   start.value = end.value = '';
   const messages = $('messages');
   messages.replaceChildren();
@@ -429,7 +444,7 @@ function dashboard(columns, url, original, id, metrics, format) {
     const body = new FormData();
     if (original) for (const [k,v] of original) body.append(k,v);
     const query = {group:+group.value,metric:+metric.value,field:+field.value,op:op.value,
-      dateIndex:+dateIndex.value,start:start.value,end:end.value,term:term.value,smart:true,colors,kind:kind.value,...extra};
+      store:stores[+storeChoice.value] || null,dateIndex:+dateIndex.value,start:start.value,end:end.value,term:term.value,smart:true,colors,kind:kind.value,...extra};
     body.set('dashboard',JSON.stringify(query));
     return body;
   }
@@ -451,6 +466,7 @@ function dashboard(columns, url, original, id, metrics, format) {
     } catch { /* A busca por texto continua disponível. */ }
   };
   $('biReset').onclick = () => {
+    storeChoice.value = '-1';
     field.value = '-1';
     start.value = end.value = '';
     field.onchange();

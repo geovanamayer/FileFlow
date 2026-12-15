@@ -1,5 +1,7 @@
 # FileFlow
 
+Em Análise de dados, combine loja e período antes de baixar o PDF. Loja, filial e unidade usam correspondência exata. Quando há várias colunas com títulos numéricos, selecione uma apenas se ela representar uma loja. Nesse caso o filtro considera linhas com quantidade positiva naquela coluna. Teste [lojas.csv](examples/lojas.csv) com loja 1037 e março de 2026. A soma de Quantidade é 20.
+
 Com **Incluir tabelas completas** marcado, os PDFs incluem anexos para os quadros com mais de seis itens e para o gráfico personalizado com mais de doze grupos. São resultados agrupados com filtros aplicados. Para conservar apenas os gráficos, desmarque a opção.
 
 ## 0.7.1 · Cores do painel

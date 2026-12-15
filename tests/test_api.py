@@ -396,3 +396,20 @@ def test_optional_pdf_details():
             response = summarize(rows, ['PRODUTORES'], json.dumps(opts))
             return response.body.count(b'/Type /Page\n')
         assert pages(True) == pages(False) + 1
+
+
+def test_store_period():
+    from app.analysis import summarize, store_options
+    import json
+    rows = [['2026-03-01', '01', '3', ''], ['2026-03-01', '010', '0', ''], ['2026-04-01', '01', '2', '']]
+    headers = ['Data', 'Loja', '1037', '1050']
+    options = store_options(headers, rows)
+    assert options[-1]['disabled']
+    for store in (options[0], options[2]):
+        q = dict(group=1, field=-1, metric=2, term='', op='count', smart=True, store=store,
+                 dateIndex=0, start='2026-03-01', end='2026-03-31')
+        data = summarize(rows, headers, json.dumps(q))
+        assert data['points'] == [('01', 1)]
+        assert data['overview']['cards'][0][1] == 1
+        for key in ['summaryPdf', 'pdf']:
+            assert summarize(rows, headers, json.dumps({**q, key: True})).body.startswith(b'%PDF')

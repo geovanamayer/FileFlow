@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=72"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=73"></head>
 <body>
 <header><a class="brand" href="#inicio">▦ FileFlow</a><span>Conversão e qualidade de dados</span><a href="/docs">Documentação da API</a><a hidden id="analysisLink" href="#analise">Análise de dados</a><a hidden id="profileLink" href="#perfil" class="profileLink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2Z"/></svg>Meu perfil</a><button id="theme" class="secondary" type="button" aria-label="Modo noturno">☾ Modo noturno</button></header>
 <section id="access" class="panel"><div class="fileFlowArt" aria-hidden="true"><svg class="stream side0" viewBox="0 0 500 680" fill="none"><path class="trail" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-0s" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="trail" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-2s" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="trail" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-4s" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><circle cx="146" cy="210" r="5" class="port"/><circle cx="172" cy="375" r="5" class="port"/><circle cx="238" cy="512" r="5" class="port"/><circle cx="320" cy="349" r="5" class="port"/><circle cx="75" cy="584" r="5" class="port"/><circle cx="62" cy="125" r="5" class="port"/></svg><svg class="stream labels side0" viewBox="0 0 500 680"><g transform="translate(145 148)" style="color:var(--aqua)"><g class="drifting" style="animation-delay:-0s">
@@ -52,6 +52,8 @@
 <label>Agrupar por<select name="group"></select></label>
 <label>Cálculo<select name="op"><option value="count">Contagem</option><option value="sum">Soma</option><option value="mean">Média</option><option value="min">Mínimo</option><option value="max">Máximo</option></select></label>
 <label>Medida<select name="metric"></select></label>
+<label>Loja<select name="storeChoice"></select></label>
+<small id="storeHint" style="grid-column:span 2"></small>
 <label>Data de referência<select name="dateIndex"></select></label>
 <label>De<input type="date" name="start"></label>
 <label>Até<input type="date" name="end"></label>
@@ -146,4 +148,4 @@
 <form id="verifyForm"><label>Código de confirmação<input name="code" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6"></label>
 <p id="verifyError" role="alert"></p>
 <button>Confirmar e-mail</button> <button class="secondary" type="button" id="resend">Reenviar código</button>
-<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/analysis.js?v=72"></script><script src="/static/app.js?v=72"></script></body></html>
+<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/analysis.js?v=73"></script><script src="/static/app.js?v=73"></script></body></html>
