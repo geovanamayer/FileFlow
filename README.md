@@ -1,5 +1,7 @@
 # FileFlow
 
+Com **Incluir tabelas completas** marcado, os PDFs incluem anexos para os quadros com mais de seis itens e para o gráfico personalizado com mais de doze grupos. São resultados agrupados com filtros aplicados. Para conservar apenas os gráficos, desmarque a opção.
+
 ## 0.7.1 · Cores do painel
 
 Escolha uma das quatro paletas, edite as seis cores ou use Sortear cores. O navegador guarda a preferência localmente. O resumo e os gráficos detalhados usam a seleção nas exportações PDF. A rosca só aparece quando todos os grupos cabem no quadro. Os percentuais consideram os registros válidos da dimensão.

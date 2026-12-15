@@ -130,7 +130,7 @@ def summarize(rows, headers, options):
                 total=aggregate(values) if values else None, points=points[:12])
     if query.get('smart') and selected:
         from .overview import overview, overview_pdf
-        report['overview'] = overview(headers, selected)
+        report['overview'] = overview(headers, selected, query.get('summaryPdf') and query.get('details'))
         if query.get('summaryPdf'):
             scope = 'Todas as colunas' if field == -1 else headers[field]
             return overview_pdf(report['overview'], scope, query['term'].strip(), period, query.get('colors'))
@@ -141,6 +141,8 @@ def summarize(rows, headers, options):
             calc = dict(count='Contagem', sum='Soma', mean='Média', min='Mínimo', max='Máximo')[op]
             measure = calc if op == 'count' else calc + ' de ' + headers[metric]
             scope = 'Todas as colunas' if field == -1 else headers[field]
+            if query.get('details') and len(points) > 12:
+                report['details'] = [(measure+' por '+headers[group], points)]
             return pdf(report, measure, headers[group], scope, query['term'].strip(), query.get('colors'))
     return report
 

@@ -10,7 +10,7 @@ from reportlab.lib.colors import HexColor
 ERRORS = {'#N/A', '#N/D', '#REF!', '#DIV/0!', '#VALUE!', '#VALOR!', '#NAME?', '#NUM!', '#NULL!'}
 
 
-def overview(headers, rows):
+def overview(headers, rows, detailed=False):
     from .analysis import number
     names = [normalize('NFKD', h).encode('ascii', 'ignore').decode().lower().strip() for h in headers]
     priority = ['cluster', 'cat', 'categoria', 'produtores', 'fornecedor', 'loja', 'regiao']
@@ -59,11 +59,22 @@ def overview(headers, rows):
         panels.append(dict(title='Registros por ' + headers[i], items=top, size=size, index=i))
     quality.sort(key=lambda x: ('erros' not in x[0], -x[1]))
     panels.append(dict(title='Qualidade · erros e lacunas parciais', items=quality[:6], size=len(quality)))
-    return dict(cards=cards, panels=panels)
+    result = dict(cards=cards, panels=panels)
+    if detailed:
+        result['details'] = []
+        for panel in panels:
+            if panel['size'] <= 6:
+                continue
+            items = quality
+            if 'index' in panel:
+                values = (row[panel['index']] for row in rows)
+                items = Counter(v for v in values if v and v not in ERRORS).most_common()
+            result['details'].append((panel['title'], items))
+    return result
 
 
 def overview_pdf(data, scope, term, period, colors=None):
-    from .dashboard import PDF_BACKGROUND, palette_for
+    from .dashboard import PDF_BACKGROUND, palette_for, detail_pages
     colors = palette_for(colors)
     buf = BytesIO()
     c = Canvas(buf, pagesize=(960, 640))
@@ -159,6 +170,7 @@ def overview_pdf(data, scope, term, period, colors=None):
                 box(x+w*.45, line-1, length, 10, colors[j] if i == 1 else colors[0], min(3,length/2))
                 label(x+w-16, line, n, 42, 11, right=True)
     label(20, 12, 'Até 6 itens por quadro. Grupos excluem vazios e erros. Indicadores consideram todas as linhas filtradas.', 920, 9, muted)
+    detail_pages(c, data.get('details', []), 960, 640)
     c.save()
     return Response(buf.getvalue(), media_type='application/pdf',
                     headers={'Content-Disposition': 'attachment; filename="fileflow-resumo.pdf"'})

@@ -207,6 +207,14 @@ function dashboard(columns, url, original, id, metrics, format) {
   };
   const download = $('biPdf');
   const summary = $('summaryPdf');
+  const labels = new Map([[download,'Baixar gráficos em PDF'],[summary,'Baixar resumo em PDF']]);
+  function loading(button, busy) {
+    button.textContent = busy ? 'Baixando Resultados' : labels.get(button);
+    button.setAttribute('aria-live','polite');
+    if (busy) button.setAttribute('aria-busy','true');
+    else button.removeAttribute('aria-busy');
+    button.disabled = busy;
+  }
   const palettes = [
     ['#115b82','#00ac92','#ebac42','#de6066','#7764c3','#489adc'],
     ['#146957','#65b66a','#bbbe53','#df7340','#4897a1','#918568'],
@@ -260,7 +268,7 @@ function dashboard(columns, url, original, id, metrics, format) {
   function overview(data) {
     if (!data) return;
     $('overview').hidden = false;
-    summary.disabled = false;
+    summary.disabled = summary.hasAttribute('aria-busy');
     metrics($('summaryCards'),data.cards);
     const panels = $('summaryPanels');
     panels.replaceChildren();
@@ -339,7 +347,7 @@ function dashboard(columns, url, original, id, metrics, format) {
     }
   }
   for (const button of [download,summary]) {
-    button.removeAttribute('aria-busy');
+    loading(button,false);
     button.disabled = true;
   }
   function draw() {
@@ -348,7 +356,7 @@ function dashboard(columns, url, original, id, metrics, format) {
     const points = result.points;
     const values = points.map(p => p[1]);
     const sum = values.reduce((a,b)=>a+b,0);
-    download.disabled = !result.charts.length;
+    download.disabled = download.hasAttribute('aria-busy') || !result.charts.length;
     if (!result.charts.length) {
       plot.append(element('p','Para pizza, use contagem ou soma com valores não negativos, total positivo e até 12 grupos.'));
       return;
@@ -410,7 +418,7 @@ function dashboard(columns, url, original, id, metrics, format) {
     seq++;
     result = null;
     $('overview').hidden = true;
-    for (const button of [download,summary]) button.removeAttribute('aria-busy');
+    for (const button of [download,summary]) loading(button,false);
     download.disabled = true;
     metric.disabled = op.value === 'count';
     plot.replaceChildren();
@@ -454,10 +462,9 @@ function dashboard(columns, url, original, id, metrics, format) {
     if (button.disabled) return;
     const brief = button === summary;
     const current = seq;
-    button.disabled = true;
-    button.setAttribute('aria-busy','true');
+    loading(button,true);
     try {
-      const response = await fetch(url,{method:'POST',body:payload(brief ? {summaryPdf:true} : {pdf:true})});
+      const response = await fetch(url,{method:'POST',body:payload({summaryPdf:brief,pdf:!brief,details:$('pdfDetails').checked})});
       if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) throw Error();
       const blob = await response.blob();
       if (id !== analysisRequest || current !== seq) return;
@@ -470,8 +477,7 @@ function dashboard(columns, url, original, id, metrics, format) {
       if (current === seq && id === analysisRequest) status.textContent = 'Não foi possível gerar o PDF. Tente novamente.';
     } finally {
       if (current === seq && id === analysisRequest) {
-        button.removeAttribute('aria-busy');
-        button.disabled = false;
+        loading(button,false);
       }
     }
   };

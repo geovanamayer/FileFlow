@@ -11,6 +11,36 @@ from reportlab.lib.utils import simpleSplit
 PDF_BACKGROUND = '#DFE0E6'
 
 
+def detail_pages(canvas, sections, width, height):
+    from reportlab.lib.utils import simpleSplit
+    for title, items in sections:
+        y = 0
+        for rank, (name, value) in enumerate(items, 1):
+            lines = simpleSplit(' '.join(name.split()) or '(vazio)', 'Helvetica', 10, width-225)
+            for index, line in enumerate(lines):
+                if y < 36:
+                    canvas.showPage()
+                    canvas.setFillColor(HexColor(PDF_BACKGROUND))
+                    canvas.rect(0, 0, width, height, fill=1, stroke=0)
+                    canvas.setFillColor(HexColor('#062B40'))
+                    canvas.rect(0, height-58, width, 58, fill=1, stroke=0)
+                    canvas.setFillColor(HexColor('#FFFFFF'))
+                    canvas.setFont('Helvetica-Bold', 13)
+                    canvas.drawString(30, height-34, 'FileFlow  /  '+title[:75])
+                    canvas.drawRightString(width-30, height-34, f'{len(items)} itens')
+                    y = height-88
+                canvas.setFillColor(HexColor('#FFFFFF' if rank%2 else '#F0F5FA'))
+                canvas.rect(24, y-6, width-48, 22, fill=1, stroke=0)
+                canvas.setFillColor(HexColor('#122D42'))
+                canvas.setFont('Helvetica', 10)
+                canvas.drawString(86, y, line)
+                if index == 0:
+                    canvas.drawString(34, y, str(rank))
+                    canvas.setFont('Helvetica-Bold', 10)
+                    canvas.drawRightString(width-36, y, fmt(value))
+                y -= 22
+
+
 def charts(report, dimension, op, kind):
     values = [v for _, v in report['points']]
     if not values:
@@ -110,7 +140,9 @@ def pdf(report, measure, group, scope, term, colors=None):
             label(697, row, fmt(value), 10, ink, 110)
         label(36, 40, f"{count} de {report['groups']} grupos exibidos. Indicadores incluem todos os grupos filtrados.", 10)
         label(750, 40, f"{page} / {len(report['charts'])}")
-        c.showPage()
+        if page < len(report['charts']):
+            c.showPage()
+    detail_pages(c, report.get('details', []), 842, 595)
     c.save()
     return Response(buf.getvalue(), media_type='application/pdf',
                     headers={'Content-Disposition': 'attachment; filename="fileflow-painel.pdf"'})

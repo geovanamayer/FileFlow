@@ -383,3 +383,16 @@ def test_filtered_overview():
     with pytest.raises(HTTPException) as err:
         run()
     assert err.value.status_code == 422
+
+
+def test_optional_pdf_details():
+    from app.analysis import summarize
+    import json
+    rows = [[f'P{i}'] for i in range(15)]
+    query = dict(group=0, metric=0, field=-1, term='', op='count', smart=True)
+    for kind in ['summaryPdf', 'pdf']:
+        def pages(details):
+            opts = {**query, kind: True, 'details': details}
+            response = summarize(rows, ['PRODUTORES'], json.dumps(opts))
+            return response.body.count(b'/Type /Page\n')
+        assert pages(True) == pages(False) + 1
