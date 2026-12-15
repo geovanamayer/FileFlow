@@ -181,7 +181,7 @@ def summarize(rows, headers, options):
     return report
 
 
-def analyze(path, separator, sheet, header, dashboard=''):
+def analyze(path, separator, sheet, header, dashboard='', summary_path=None):
     try:
         headers, rows, metrics = prepare(path, separator, sheet, {'pdf': True, 'header': header, 'trim': True})
     except ValueError as exc:
@@ -192,6 +192,9 @@ def analyze(path, separator, sheet, header, dashboard=''):
         raise HTTPException(422, 'Não há dados abaixo do cabeçalho.')
     if dashboard:
         return summarize(rows, headers, dashboard)
+    if summary_path is not None:
+        from .overview import overview, overview_pdf
+        summary_path.write_bytes(overview_pdf(overview(headers, rows, True), 'Todas as colunas', '', '').body)
     duplicates = len(rows) - len(set(map(tuple, rows)))
     columns = [describe(name, col) for name, col in zip(headers, zip(*rows))]
     missing = sum(c['missing'] for c in columns)

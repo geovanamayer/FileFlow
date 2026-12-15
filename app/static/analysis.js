@@ -16,6 +16,11 @@ async function runAnalysis(url, filename, body) {
     if (id !== analysisRequest) return;
     if (!res.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Confira o arquivo e as opções.');
     status.textContent = 'Títulos na linha ' + data.header + ' · Análise do arquivo original';
+    if (data.saved_id) {
+      status.textContent += ' · Original e resumo PDF salvos em '+data.folder+'.';
+      url = '/api/jobs/'+data.saved_id+'/analysis';
+      body = undefined;
+    }
     renderAnalysis(data, filename, url, body, id);
   } catch(err) {
     if (id === analysisRequest) status.textContent = err.message;
@@ -114,9 +119,15 @@ document.addEventListener('DOMContentLoaded', () => {
     analysisRequest++;
   };
   form.elements.file.onchange();
-  form.onsubmit = e => {
+  $('analysisFolder').onchange = e => fill(destination,e.target.value);
+  form.onsubmit = async e => {
     e.preventDefault();
-    runAnalysis('/api/analysis',form.elements.file.files[0].name,new FormData(form));
+    const submit = $('analyzeSubmit');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    try {
+      await runAnalysis('/api/analysis',form.elements.file.files[0].name,new FormData(form));
+    } finally { submit.disabled = false; }
   };
 });
 

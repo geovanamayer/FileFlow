@@ -1,5 +1,7 @@
 # FileFlow
 
+Em Análise de dados, escolha uma pasta em **Salvar em** antes de analisar. O perfil registra uma entrada com o original e o resumo PDF inicial. As mudanças de filtro e os downloads personalizados não criam novas entradas. A opção temporária não grava o arquivo no perfil. Pastas são agrupamentos por conta no banco. Os arquivos físicos ficam no armazenamento do servidor.
+
 ## 0.8 · Filtros dinâmicos
 
 Escolha Análise de dados no menu do conversor para levar o arquivo selecionado ao painel. Ao alterar os filtros o site recalcula os indicadores automaticamente. Cada atualização de arquivo avulso reenvia o arquivo ao servidor.
@@ -32,7 +34,7 @@ Alterne entre barras, linhas e pizza sem nova consulta. Cada aplicação dos fil
 
 ## 0.5 · Análise exploratória
 
-Após entrar, abra **Análise de dados** e envie CSV UTF-8, XLSX ou XLSM. Também é possível analisar o original de um processamento salvo. O envio avulso usa um arquivo temporário. Selecione uma coluna para explorar frequências e estatísticas ou baixe o resumo por coluna em CSV.
+Após entrar, abra **Análise de dados** e envie CSV UTF-8, XLSX ou XLSM. Também é possível analisar o original de um processamento salvo. O envio sem pasta usa um arquivo temporário. Selecione uma coluna para explorar frequências e estatísticas ou baixe o resumo por coluna em CSV.
 
 Teste com [analise.csv](examples/analise.csv). São 5 linhas, 1 repetição, 1 célula vazia e 95% de preenchimento. A coluna valor tem média 21,6, mediana 2 e um valor atípico (100).
 

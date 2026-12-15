@@ -1,7 +1,7 @@
 const form = document.querySelector('#upload');
 const message = document.querySelector('#message');
 const labels = {queued:'Na fila',processing:'Processando',completed:'Concluído',failed:'Falhou'};
-const operations = {clean:'Limpeza para Excel',csv_to_xlsx:'CSV para Excel',xlsx_to_csv:'Excel para CSV',xlsx_to_pdf:'Excel para PDF',validate:'Validação'};
+const operations = {analysis:'Análise de dados · Resumo PDF',clean:'Limpeza para Excel',csv_to_xlsx:'CSV para Excel',xlsx_to_csv:'Excel para CSV',xlsx_to_pdf:'Excel para PDF',validate:'Validação'};
 document.querySelector('#file').addEventListener('change', e => {
   document.querySelector('#file-name').textContent = e.target.files[0]?.name || 'CSV, XLSX ou XLSM';
 });
@@ -67,8 +67,8 @@ form.addEventListener('submit', async event => {
     const response = await fetch('/api/jobs',{method:'POST',body:payload});
     const result = await readResponse(response);
     if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Confira os campos do formulário.');
-    choose(null);
-    message.textContent = 'Arquivo recebido. Acompanhe o resultado abaixo.'; await refresh();
+    choose(null, true);
+    message.textContent = 'Arquivo recebido em '+(payload.get('folder') || 'Sem pasta')+'. Acompanhe o resultado abaixo.'; await refresh();
   } catch (error) { message.textContent = error.message; }
   finally { button.disabled = false; }
 });
@@ -224,12 +224,12 @@ async function post(url, body) {
   return data;
 }
 
-function choose(value) {
+function choose(value, preserve = false) {
   active = value;
   document.querySelector('.history').hidden = value === undefined;
   $('jobs').replaceChildren();
   if (value !== undefined) $('jobs').append(element('p','Carregando arquivos…'));
-  fill(destination, value || '');
+  fill(destination, preserve ? destination.value : value || '');
 }
 
 function drawFolders(all) {
@@ -292,6 +292,7 @@ async function start(profile) {
   }
   $('notice').textContent = '';
   folders = profile.folders;
+  fill(destination, destination.value);
   showPhoto(profile.avatar);
 
 
@@ -387,7 +388,7 @@ $('newfolder').onsubmit = async e => {
   try {
     const {name} = await post('/api/folders',new FormData(e.target));
     folders.push(name);
-    fill(destination, name);
+    choose(name);
     e.target.reset();
     feedback.textContent = 'Pasta criada. Os próximos arquivos serão salvos aqui.';
     await refresh();
@@ -500,11 +501,14 @@ function route() {
   $('profile').hidden = !profileView;
   document.querySelector('.layout').hidden = profileView || analysisView;
   if (analysisView) {
+    const select = $('analysisFolder');
+    fill(select, destination.value);
+    select.options[0].text = 'Somente analisar (temporário)';
     document.querySelector('.history').hidden = true;
     window.scrollTo(0,0);
     return;
   }
-  choose(profileView ? undefined : null);
+  choose(profileView ? undefined : null, true);
   if ($('access').hidden) refresh();
   window.scrollTo(0,0);
 }

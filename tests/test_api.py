@@ -427,3 +427,25 @@ def test_interactive_report():
     data = json.loads(html.split('const data=')[1].split(';\n')[0])
     assert data['fields'] == ['Loja','Produto']
     assert len(data['rows']) == 2 and data['store'] == 0
+
+
+def test_analysis_destination():
+    with TestClient(app) as client:
+        def register():
+            assert client.post('/api/register',data=dict(username='teste.'+uuid4().hex,password='Ponte vento lua 123')).is_success
+        register()
+        files = {'file': ('lojas.csv', Path('examples/lojas.csv').read_bytes())}
+        assert client.post('/api/analysis',files=files).is_success
+        assert client.get('/api/jobs').json() == []
+        assert client.post('/api/folders',data=dict(name='Muffato')).is_success
+        data = client.post('/api/analysis',data=dict(folder='Muffato'),files=files).json()
+        url = '/api/jobs/'+data['saved_id']
+        assert client.get(url+'/original').content == files['file'][1]
+        assert client.get(url+'/download').content.startswith(b'%PDF')
+        assert client.get(url+'/analysis').json()['rows'] == 4
+        assert [j['folder'] for j in client.get('/api/jobs').json()] == ['Muffato']
+        client.post('/api/logout')
+        register()
+        assert client.post('/api/analysis',files=files,data=dict(folder='Muffato')).status_code == 404
+        assert client.get(url+'/original').status_code == 404
+        assert client.get(url+'/download').status_code == 404

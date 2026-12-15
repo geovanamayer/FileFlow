@@ -589,12 +589,40 @@ from app.analysis import analyze
 
 @app.post('/api/analysis')
 def analyze_upload(request: Request, file: UploadFile = File(...), separator: str = Form('auto'),
-                   sheet: int = Form(0, ge=0), header: int = Form(0, ge=0), dashboard: str = Form('')):
+                   sheet: int = Form(0, ge=0), header: int = Form(0, ge=0), dashboard: str = Form(''),
+                   folder: str = Form('')):
     from tempfile import NamedTemporaryFile
     from shutil import copyfileobj
     suffix = Path(file.filename or '').suffix.lower()
     if suffix not in ('.csv', '.xlsx', '.xlsm') or separator not in (*SEPARATORS, 'auto'):
         raise HTTPException(422, 'Envie CSV, XLSX ou XLSM com separador válido.')
+    if folder and not dashboard:
+        with Session() as db:
+            if not db.get(Folder, (request.state.owner, folder)):
+                raise HTTPException(404, 'Pasta não encontrada.')
+        identifier = uuid4().hex
+        directory = STORAGE / identifier
+        directory.mkdir()
+        source, output = directory / ('source' + suffix), directory / 'resumo.pdf'
+        try:
+            with source.open('wb') as stream:
+                copyfileobj(file.file, stream, length=1024*1024)
+            data = analyze(source, separator, sheet, header, summary_path=output)
+            with Session.begin() as db:
+                if not db.get(Folder, (request.state.owner, folder), with_for_update=True):
+                    raise HTTPException(404, 'Pasta não encontrada.')
+                db.add(Job(id=identifier, filename=Path(file.filename).name, operation='analysis',
+                           status='completed', separator=separator, sheet=str(sheet),
+                           source=str(source), output=str(output),
+                           metrics=dict(rows=data['rows'], columns=len(data['columns']), header_row=data['header'])))
+                db.flush()
+                db.add(JobOwner(job_id=identifier, owner=request.state.owner, folder=folder))
+        except Exception:
+            source.unlink(missing_ok=True)
+            output.unlink(missing_ok=True)
+            directory.rmdir()
+            raise
+        return dict(data, saved_id=identifier, folder=folder)
     with NamedTemporaryFile(dir=STORAGE, suffix=suffix, delete=False) as tmp:
         path = Path(tmp.name)
         try:
@@ -737,4 +765,4 @@ def download(identifier: str, request: Request):
             raise HTTPException(404, 'Processamento não encontrado.')
         if job.status != 'completed':
             raise HTTPException(409, 'Resultado ainda não está disponível.')
-        return FileResponse(job.output, filename=Path(job.output).name)
+        return FileResponse(job.output, filename=Path(job.output).name, media_type='application/pdf' if job.operation == 'analysis' else None)
