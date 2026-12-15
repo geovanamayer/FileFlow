@@ -1,4 +1,5 @@
 """Perfil estatístico dos dados originais sem alterar o arquivo."""
+import json
 import math
 import re
 import statistics
@@ -63,7 +64,46 @@ def describe(name, column):
     return result
 
 
-def analyze(path, separator, sheet, header):
+def summarize(rows, headers, options):
+    try:
+        query = json.loads(options)
+        group, metric, field = (query[k] for k in ('group', 'metric', 'field'))
+        op, term = query['op'], query['term'].strip().casefold()
+        if (any(type(i) is not int or not 0 <= i < len(headers) for i in (group, metric, field))
+                or op not in ('count', 'sum', 'mean', 'min', 'max')):
+            raise ValueError
+    except (KeyError, AttributeError, TypeError, ValueError, RecursionError) as exc:
+        raise HTTPException(422, 'Confira as opções do painel.') from exc
+
+    dimension = describe(headers[group], [r[group] for r in rows])
+    if op != 'count' and 'stats' not in describe(headers[metric], [r[metric] for r in rows]):
+        raise HTTPException(422, 'Selecione uma medida numérica.')
+    buckets = {}
+    matched = 0
+    for row in rows:
+        if term not in row[field].casefold():
+            continue
+        matched += 1
+        if op != 'count' and not row[metric]:
+            continue
+        key = row[group]
+        if key and dimension['type'] == 'Data':
+            key = date_value(key).isoformat()
+        buckets.setdefault(key, []).append(1 if op == 'count' else number(row[metric]))
+    aggregate = dict(count=len, sum=math.fsum, mean=statistics.fmean, min=min, max=max)[op]
+    values = [v for bucket in buckets.values() for v in bucket]
+    points = [(key, aggregate(bucket)) for key, bucket in buckets.items()]
+    if dimension['type'] == 'Data':
+        points.sort(key=lambda pair: pair[0] or '9999-99')
+    elif 'stats' in dimension:
+        points.sort(key=lambda pair: number(pair[0]) if pair[0] else math.inf)
+    else:
+        points.sort(key=lambda pair: -pair[1])
+    return dict(matched=matched, used=len(values), groups=len(points),
+                total=aggregate(values) if values else None, points=points[:12])
+
+
+def analyze(path, separator, sheet, header, dashboard=''):
     try:
         headers, rows, metrics = prepare(path, separator, sheet, {'pdf': True, 'header': header, 'trim': True})
     except ValueError as exc:
@@ -72,6 +112,8 @@ def analyze(path, separator, sheet, header):
         raise HTTPException(422, 'Confira o formato, a codificação e o separador.') from exc
     if not rows:
         raise HTTPException(422, 'Não há dados abaixo do cabeçalho.')
+    if dashboard:
+        return summarize(rows, headers, dashboard)
     duplicates = len(rows) - len(set(map(tuple, rows)))
     columns = [describe(name, col) for name, col in zip(headers, zip(*rows))]
     missing = sum(c['missing'] for c in columns)

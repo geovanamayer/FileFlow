@@ -24,6 +24,10 @@ def test_upload_process_download():
             time.sleep(0.02)
         assert job['status'] == 'completed', job
         assert job['metrics']['rows'] == 1
+        import json
+        query = dict(group=0, metric=1, field=0, op='count', term='')
+        panel = client.post('/api/jobs/' + job['id'] + '/analysis', data={'dashboard': json.dumps(query)})
+        assert panel.json()['points'] == [['001', 1]]
         download = client.get(job['download_url'])
         assert download.status_code == 200
         assert download.content.startswith(b'PK')
@@ -319,6 +323,15 @@ def test_analysis_csv():
         assert value['stats']['mean'] == 21.6
         assert date['first'] == '2026-12-10'
         assert store['unique'] == 2
+        import json
+        query = dict(group=2, metric=1, field=3, op='sum', term='sUL')
+        def panel():
+            return client.post('/api/analysis', files=files, data={'dashboard': json.dumps(query)})
+        assert panel().json()['points'] == [['2026-12-11', 4]]
+        query.update(term='', op='mean')
+        assert panel().json()['total'] == 21.6
+        query.update(group=-1)
+        assert panel().status_code == 422
 
 
 def test_analysis_excel():

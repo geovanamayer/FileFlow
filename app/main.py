@@ -220,7 +220,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title='FileFlow', version='0.5.0', lifespan=lifespan)
+app = FastAPI(title='FileFlow', version='0.6.0', lifespan=lifespan)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 
@@ -589,7 +589,7 @@ from app.analysis import analyze
 
 @app.post('/api/analysis')
 def analyze_upload(request: Request, file: UploadFile = File(...), separator: str = Form('auto'),
-                   sheet: int = Form(0, ge=0), header: int = Form(0, ge=0)):
+                   sheet: int = Form(0, ge=0), header: int = Form(0, ge=0), dashboard: str = Form('')):
     from tempfile import NamedTemporaryFile
     from shutil import copyfileobj
     suffix = Path(file.filename or '').suffix.lower()
@@ -600,21 +600,22 @@ def analyze_upload(request: Request, file: UploadFile = File(...), separator: st
         try:
             copyfileobj(file.file, tmp, length=1024*1024)
             tmp.close()
-            return analyze(path, separator, sheet, header)
+            return analyze(path, separator, sheet, header, dashboard)
         finally:
             tmp.close()
             path.unlink(missing_ok=True)
 
 
 @app.get('/api/jobs/{identifier}/analysis')
-def analyze_original(identifier: str, request: Request):
+@app.post('/api/jobs/{identifier}/analysis')
+def analyze_original(identifier: str, request: Request, dashboard: str = Form('')):
     with Session() as db:
         job = db.scalar(visible_jobs(request).where(Job.id == identifier))
         if not job or not Path(job.source).is_file():
             raise HTTPException(404, 'Arquivo original indisponível.')
         path, separator, sheet = Path(job.source), job.separator, int(job.sheet)
         header = (job.metrics or {}).get('header_row', 0)
-    return analyze(path, separator, sheet, header)
+    return analyze(path, separator, sheet, header, dashboard)
 
 
 @app.post('/api/preview')

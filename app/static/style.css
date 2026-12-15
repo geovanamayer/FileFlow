@@ -188,3 +188,14 @@ body{isolation:isolate}
 .frequency progress{width:100%;accent-color:#3962df}
 [data-theme=dark] .metric,[data-theme=dark] #fields tr.selectedField{background:#294066}
 @media(max-width:900px){#analyzeForm{grid-template-columns:1fr 1fr}#analyzeForm label:first-child,#analyzeForm button{grid-column:1/-1}header{flex-wrap:wrap;gap:14px}}
+
+#biControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end}
+#biControls label,#bi .section-title label{margin:0}
+#biPlot{display:grid;grid-template-columns:3fr 2fr;gap:20px;align-items:center;margin-top:18px}
+#biPlot p{grid-column:1/-1}
+#biPlot svg{width:100%;min-width:0}
+.biLegend{padding:0;margin:0;max-height:290px;overflow:auto}
+.biLegend li{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;margin:5px 0;font-size:.9rem}
+.biLegend strong{text-align:right}
+#biMetrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:720px){#biControls,#biMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#biPlot{grid-template-columns:1fr}}

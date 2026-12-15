@@ -1,5 +1,11 @@
 # FileFlow
 
+## 0.6 · Painel de BI
+
+Em Análise de dados, envie o CSV de exemplo ou clique em Analisar em um arquivo salvo. Agrupe por loja e selecione Soma de valor. O total é 108, incluindo a linha repetida e o grupo sem loja. Filtre loja por Sul e aplique para obter 4. A busca é parcial e ignora maiúsculas.
+
+Alterne entre barras, linhas e pizza sem nova consulta. Cada aplicação dos filtros reprocessa o original (com reenvio para uploads avulsos). Contagem inclui todas as linhas filtradas. As demais operações ignoram medidas vazias. O gráfico mostra até 12 grupos em ordem de data, de número ou por resultado decrescente para categorias. Pizza exige até 12 grupos e soma ou contagem não negativa com total positivo. Os indicadores do painel abrangem todos os grupos filtrados. O relatório CSV de qualidade continua cobrindo o arquivo inteiro.
+
 ## 0.5 · Análise exploratória
 
 Após entrar, abra **Análise de dados** e envie CSV UTF-8, XLSX ou XLSM. Também é possível analisar o original de um processamento salvo. O envio avulso usa um arquivo temporário. Selecione uma coluna para explorar frequências e estatísticas ou baixe o resumo por coluna em CSV.
