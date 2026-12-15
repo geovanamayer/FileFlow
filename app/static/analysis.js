@@ -185,11 +185,22 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
   };
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  $('quickQuestions').onclick = e => {
+    if (e.target.tagName !== 'BUTTON') return;
+    chat.elements[0].value = e.target.textContent;
+    chat.requestSubmit($('askLocal'));
+  };
   chat.onsubmit = e => {
     e.preventDefault();
     const question = chat.elements[0].value.trim();
     if (!question) return;
     say('Você · '+question);
+    if (e.submitter !== $('askPlot')) {
+      if (!controls.reportValidity()) return;
+      chat.reset();
+      updateDashboard(question);
+      return;
+    }
     const q = normalize(question);
     const dates = [...question.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)]
       .map(([,d,m,y])=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'));
@@ -532,20 +543,39 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     }
   };
   $('biValues').replaceChildren();
-  controls.onsubmit = async e => {
+  controls.onsubmit = e => {
     e.preventDefault();
+    updateDashboard();
+  };
+  async function updateDashboard(question) {
     clearTimeout(delay);
     pending?.abort();
     pending = new AbortController();
     clear();
     const current = seq;
-    const body = payload();
+    const body = payload(question ? {question} : {});
+    const ask = $('askLocal');
+    ask.disabled = !!question;
+    ask.textContent = question ? 'Analisando…' : 'Perguntar';
     status.textContent = 'Calculando indicadores…';
     try {
       const response = await fetch(url,{method:'POST',body,signal:pending.signal});
       const data = await readResponse(response);
       if (current !== seq || id !== analysisRequest) return;
       if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Erro ao calcular o painel.');
+      if (data.insight) {
+        const info = data.insight;
+        group.value = info.group;
+        op.value = info.op;
+        if (info.op !== 'count') metric.value = info.metric;
+        metric.disabled = info.op === 'count';
+        if (info.start) {
+          start.value = info.start;
+          end.value = info.end;
+        }
+        const scope = [data.period,term.value && 'Contém '+term.value].filter(Boolean).join(' · ');
+        say([info.source,info.title,scope,info.text].filter(Boolean).join(' · '));
+      }
       result = data;
       offline.disabled = false;
       overview(data.overview);
@@ -554,7 +584,15 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
       status.textContent = data.used ? (data.period ? data.period+' · ' : '')+'Por '+group.selectedOptions[0].text+' · '+data.points.length+' de '+data.groups+' grupos exibidos. Indicadores incluem todos os grupos filtrados.' : 'Nenhum valor para esta seleção.';
       draw();
     } catch(err) {
-      if (current === seq && id === analysisRequest) status.textContent = err.message;
+      if (current === seq && id === analysisRequest) {
+        status.textContent = err.message;
+        if (question) say(err.message);
+      }
+    } finally {
+      if (current === seq && id === analysisRequest) {
+        ask.disabled = false;
+        ask.textContent = 'Perguntar';
+      }
     }
   };
   controls.requestSubmit();

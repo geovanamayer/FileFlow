@@ -1,5 +1,28 @@
 # FileFlow
 
+## 0.9 · Assistente de dados local
+
+Abra Análise de dados, importe [lojas.csv](examples/lojas.csv) e use **Perguntar**. A interpretação combina regras e um modelo local com saída limitada às operações suportadas. A aplicação resolve colunas pelo nome e o Python calcula os resultados. O modelo recebe apenas a pergunta. Confira a medida e o agrupamento exibidos na resposta. As perguntas são independentes e os filtros ativos continuam valendo.
+
+- Quem lidera em quantidade por loja?
+- Quais lojas representam 80% da quantidade?
+- Detectar anomalias em quantidade
+- Resumo executivo
+- Compare quantidade de 01/03/2026 a 31/03/2026 com 01/04/2026 a 30/04/2026
+
+O ranking mostra até cinco grupos. Pareto soma os maiores grupos até alcançar 80% e lista até dez nomes. Anomalias usam a regra de 1,5 vezes o intervalo interquartil. A comparação exige uma coluna de data e quatro datas, com o segundo período no painel. Escolha a medida e o cálculo no painel antes de usar atalhos. Uma medida citada pelo nome usa soma por padrão, ou média se solicitada ou para disponibilidade. A classificação pode errar. O botão Gerar gráfico continua usando regras.
+
+### Modelo opcional
+
+Em Python 3.12, na raiz do projeto e no ambiente virtual, execute:
+
+```powershell
+python -m pip install -r requirements-ai.txt
+python instalar_modelo.py
+```
+
+O instalador baixa o [Qwen2.5 0.5B Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) Q4_K_M (491 MB) e verifica o SHA-256. Reinicie o servidor. O arquivo runtime/qwen.gguf fica fora do Git. A configuração foi testada no Windows x64. Outros sistemas podem exigir compilador. Sem o modelo ou se ele falhar, o assistente usa regras locais para pedidos conhecidos.
+
 Em Análise de dados, escolha uma pasta em **Salvar em** antes de analisar. O perfil registra uma entrada com o original e o resumo PDF inicial. As mudanças de filtro e os downloads personalizados não criam novas entradas. A opção temporária não grava o arquivo no perfil. Pastas são agrupamentos por conta no banco. Os arquivos físicos ficam no armazenamento do servidor.
 
 ## 0.8 · Filtros dinâmicos

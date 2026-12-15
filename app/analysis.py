@@ -96,10 +96,25 @@ def summarize(rows, headers, options):
     except (KeyError, AttributeError, TypeError, ValueError, RecursionError) as exc:
         raise HTTPException(422, 'Confira as opções do painel.') from exc
 
+    if 'question' in query and any(query.get(k) for k in ('interactive','summaryPdf','pdf','choices')):
+        raise HTTPException(422, 'Envie a pergunta separadamente da exportação.')
     if query.get('choices'):
         if field == -1:
             return {'choices': []}
         return {'choices': sorted({r[field] for r in rows if r[field]}, key=str.casefold)}
+    previous = None
+    if 'question' in query:
+        from .insights import plan, answer
+        intent, source = plan(headers, rows, query)
+        group, metric, op = query['group'], query['metric'], query['op']
+        if intent == 'comparar':
+            dates = re.findall(r'\b\d{1,2}/\d{1,2}/\d{4}\b', query['question'])
+            if len(dates) != 4:
+                raise HTTPException(422, 'Informe dois períodos com início e fim em DD/MM/AAAA e selecione a data de referência.')
+            earlier = dict(query, start=dates[0], end=dates[1], smart=False)
+            earlier.pop('question')
+            previous = summarize(rows, headers, json.dumps(earlier))
+            query.update(start=dates[2], end=dates[3])
     dimension = describe(headers[group], [r[group] for r in rows])
     if op != 'count' and 'stats' not in describe(headers[metric], [r[metric] for r in rows]):
         raise HTTPException(422, 'Selecione uma medida numérica.')
@@ -162,6 +177,11 @@ def summarize(rows, headers, options):
     period = '  |  '.join(filter(None, [store_label, period]))
     report = dict(period=period, matched=len(selected), used=len(values), groups=len(points),
                 total=aggregate(values) if values else None, points=points[:12])
+    if 'question' in query:
+        answer(intent, source, query, headers, report, points, selected, values, previous)
+        if previous is not None:
+            report['insight']['start'] = lower.isoformat()
+            report['insight']['end'] = upper.isoformat()
     if query.get('smart') and selected:
         from .overview import overview, overview_pdf
         report['overview'] = overview(headers, selected, query.get('summaryPdf') and query.get('details'))
