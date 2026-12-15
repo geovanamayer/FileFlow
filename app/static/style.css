@@ -264,3 +264,15 @@ body{isolation:isolate}
 #quickQuestions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 #quickQuestions button{font-size:.82rem;padding:8px 12px}
 #messages p{overflow-wrap:anywhere;line-height:1.55}
+
+#biControls{display:flex;flex-direction:column;align-items:stretch}
+.chartChoices,.filterChoices{display:grid;gap:14px;align-items:end;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+.chartChoices label[hidden]{display:none}
+.filterChoices{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px}
+#chartFilters,.chartOptions{border:1px solid #829de280;border-radius:10px;padding:14px}
+#chartFilters summary,.chartOptions summary{cursor:pointer;font-weight:600}
+#chartTitle{scroll-margin-top:90px;overflow-wrap:anywhere}
+#biControls .section-title{margin:0;gap:12px;flex-wrap:wrap}
+#biControls input[type=text],#askChart input[type=text]{background:transparent;color:inherit;border:1px solid #829de280;border-radius:7px;padding:12px}
+.chartOptions{margin:20px 0}
+@media(max-width:650px){.filterChoices{grid-template-columns:1fr}#storeHint{grid-column:auto!important}#showChart{width:100%}}

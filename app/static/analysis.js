@@ -195,7 +195,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     const question = chat.elements[0].value.trim();
     if (!question) return;
     say('Você · '+question);
-    if (e.submitter !== $('askPlot')) {
+    if (!/^(?:(?:gerar?|criar?|mostrar?) (?:um )?)?grafico\b/.test(normalize(question))) {
       if (!controls.reportValidity()) return;
       chat.reset();
       updateDashboard(question);
@@ -240,7 +240,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     say('Seleção · '+op.selectedOptions[0].text+(operation==='count'?'':' de '+metric.selectedOptions[0].text)+' por '+group.selectedOptions[0].text+
         (start.value || end.value ? ' · '+start.value+' até '+end.value : ' · Todo o período')+
         (term.value ? ' · Contém '+term.value : '')+'. Para filtrar produtos específicos, use Contém.');
-    controls.requestSubmit();
+    controls.requestSubmit($('showChart'));
   };
   const download = $('biPdf');
   const summary = $('summaryPdf');
@@ -468,7 +468,8 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     $('overview').hidden = true;
     for (const button of [download,summary,offline]) loading(button,false);
     download.disabled = true;
-    metric.disabled = op.value === 'count';
+    syncMetric();
+    title.textContent = 'Resultado';
     plot.replaceChildren();
     $('biMetrics').replaceChildren();
     offline.disabled = true;
@@ -482,7 +483,16 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     body.set('dashboard',JSON.stringify(query));
     return body;
   }
-  kind.onchange = () => controls.requestSubmit();
+  const title = $('chartTitle');
+  const showResult = () => {
+    title.focus({preventScroll:true});
+    title.scrollIntoView({block:'start'});
+  };
+  chat.elements[0].placeholder = 'Gráfico de contagem por ' + group.selectedOptions[0].text;
+  function syncMetric() {
+    metric.disabled = op.value === 'count';
+    metric.closest('label').hidden = metric.disabled;
+  }
   let delay, pending;
   controls.oninput = e => {
     clearTimeout(delay);
@@ -546,6 +556,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
   controls.onsubmit = e => {
     e.preventDefault();
     updateDashboard();
+    if (e.submitter) showResult();
   };
   async function updateDashboard(question) {
     clearTimeout(delay);
@@ -556,7 +567,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     const body = payload(question ? {question} : {});
     const ask = $('askLocal');
     ask.disabled = !!question;
-    ask.textContent = question ? 'Analisando…' : 'Perguntar';
+    ask.textContent = question ? 'Analisando…' : 'Enviar';
     status.textContent = 'Calculando indicadores…';
     try {
       const response = await fetch(url,{method:'POST',body,signal:pending.signal});
@@ -568,7 +579,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
         group.value = info.group;
         op.value = info.op;
         if (info.op !== 'count') metric.value = info.metric;
-        metric.disabled = info.op === 'count';
+        syncMetric();
         if (info.start) {
           start.value = info.start;
           end.value = info.end;
@@ -580,8 +591,9 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
       offline.disabled = false;
       overview(data.overview);
       const label = op.selectedOptions[0].text + (metric.disabled ? '' : ' de '+metric.selectedOptions[0].text);
+      title.textContent = label + ' por ' + group.selectedOptions[0].text;
       metrics($('biMetrics'),[[label,data.total],['Linhas filtradas',data.matched],['Linhas usadas',data.used],['Grupos',data.groups]]);
-      status.textContent = data.used ? (data.period ? data.period+' · ' : '')+'Por '+group.selectedOptions[0].text+' · '+data.points.length+' de '+data.groups+' grupos exibidos. Indicadores incluem todos os grupos filtrados.' : 'Nenhum valor para esta seleção.';
+      status.textContent = data.used ? (data.period ? data.period+' · ' : '')+ (term.value ? field.selectedOptions[0].text+' contém “'+term.value+'” · ' : '')+data.points.length+' de '+data.groups+' grupos exibidos. Indicadores incluem todos os grupos filtrados.' : 'Nenhum valor para esta seleção.';
       draw();
     } catch(err) {
       if (current === seq && id === analysisRequest) {
@@ -591,7 +603,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     } finally {
       if (current === seq && id === analysisRequest) {
         ask.disabled = false;
-        ask.textContent = 'Perguntar';
+        ask.textContent = 'Enviar';
       }
     }
   };
