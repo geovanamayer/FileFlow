@@ -1,5 +1,11 @@
 # FileFlow
 
+## 0.6.1 · Assistente de gráficos e PDF
+
+No painel de BI, experimente “soma de valor por loja de 11/12/2026 a 12/12/2026” com examples/analise.csv. O resultado é 7. O assistente usa regras locais, nomes de colunas e datas DD/MM/AAAA inclusivas. Sem cálculo explícito usa média simples. Uma data isolada seleciona um dia. Confira a interpretação antes de exportar. Filtros anteriores permanecem até a limpeza. Use Contém para buscar trechos em todas as colunas ou em uma delas.
+
+O modo automático sugere linhas e barras para séries ordenadas e acrescenta pizza para poucas categorias aditivas. Baixar gráficos em PDF gera uma página por gráfico com os filtros e os indicadores. Não requer Power BI. O relatório preserva o limite visual de 12 grupos e os indicadores do conjunto filtrado.
+
 ## 0.6 · Painel de BI
 
 Em Análise de dados, envie o CSV de exemplo ou clique em Analisar em um arquivo salvo. Agrupe por loja e selecione Soma de valor. O total é 108, incluindo a linha repetida e o grupo sem loja. Filtre loja por Sul e aplique para obter 4. A busca é parcial e ignora maiúsculas.

@@ -330,6 +330,18 @@ def test_analysis_csv():
         assert panel().json()['points'] == [['2026-12-11', 4]]
         query.update(term='', op='mean')
         assert panel().json()['total'] == 21.6
+        query.update(group=3, field=-1, op='sum', smart=True, term='0002')
+        assert panel().json()['total'] == 4
+        query.update(term='', pdf=True)
+        download = panel()
+        assert download.content.startswith(b'%PDF')
+        assert download.content.count(b'/Type /Page\n') == 2
+        query.update(pdf=False, group=2)
+        assert panel().json()['charts'] == ['line', 'bar']
+        query.update(dateIndex=2, start='2026-12-11', end='2026-12-12')
+        assert panel().json()['total'] == 7
+        query.update(end='2026-12-10')
+        assert panel().status_code == 422
         query.update(group=-1)
         assert panel().status_code == 422
 

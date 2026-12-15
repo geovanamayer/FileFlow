@@ -69,20 +69,47 @@ def summarize(rows, headers, options):
         query = json.loads(options)
         group, metric, field = (query[k] for k in ('group', 'metric', 'field'))
         op, term = query['op'], query['term'].strip().casefold()
-        if (any(type(i) is not int or not 0 <= i < len(headers) for i in (group, metric, field))
+        if (any(type(i) is not int or not 0 <= i < len(headers) for i in (group, metric))
+                or type(field) is not int or not -1 <= field < len(headers)
                 or op not in ('count', 'sum', 'mean', 'min', 'max')):
             raise ValueError
     except (KeyError, AttributeError, TypeError, ValueError, RecursionError) as exc:
         raise HTTPException(422, 'Confira as opções do painel.') from exc
 
+    if query.get('choices'):
+        if field == -1:
+            return {'choices': []}
+        return {'choices': sorted({r[field] for r in rows if r[field]}, key=str.casefold)}
     dimension = describe(headers[group], [r[group] for r in rows])
     if op != 'count' and 'stats' not in describe(headers[metric], [r[metric] for r in rows]):
         raise HTTPException(422, 'Selecione uma medida numérica.')
+    start, end = query.get('start'), query.get('end')
+    date_index = query.get('dateIndex')
+    period = ''
+    if start or end:
+        if type(date_index) is not int or not 0 <= date_index < len(headers):
+            raise HTTPException(422, 'Escolha uma coluna de data.')
+        try:
+            lower = date_value(start) if start else datetime.min.date()
+            upper = date_value(end) if end else datetime.max.date()
+            if lower > upper:
+                raise ValueError
+        except (ValueError, TypeError, AttributeError, OverflowError) as exc:
+            raise HTTPException(422, 'Confira as datas inicial e final.') from exc
+        period = f"{headers[date_index]} de {start or 'início'} até {end or 'fim'}"
     buckets = {}
     matched = 0
     for row in rows:
-        if term not in row[field].casefold():
+        if term and not any(term in v.casefold() for v in (row if field == -1 else [row[field]])):
             continue
+        if period:
+            if not row[date_index]:
+                continue
+            try:
+                if not lower <= date_value(row[date_index]) <= upper:
+                    continue
+            except (ValueError, OverflowError) as exc:
+                raise HTTPException(422, 'A coluna contém datas inválidas.') from exc
         matched += 1
         if op != 'count' and not row[metric]:
             continue
@@ -99,8 +126,17 @@ def summarize(rows, headers, options):
         points.sort(key=lambda pair: number(pair[0]) if pair[0] else math.inf)
     else:
         points.sort(key=lambda pair: -pair[1])
-    return dict(matched=matched, used=len(values), groups=len(points),
+    report = dict(period=period, matched=matched, used=len(values), groups=len(points),
                 total=aggregate(values) if values else None, points=points[:12])
+    if query.get('smart') or query.get('pdf'):
+        from .dashboard import charts, pdf
+        report['charts'] = charts(report, dimension, op, query.get('kind', 'auto'))
+        if query.get('pdf'):
+            calc = dict(count='Contagem', sum='Soma', mean='Média', min='Mínimo', max='Máximo')[op]
+            measure = calc if op == 'count' else calc + ' de ' + headers[metric]
+            scope = 'Todas as colunas' if field == -1 else headers[field]
+            return pdf(report, measure, headers[group], scope, query['term'].strip())
+    return report
 
 
 def analyze(path, separator, sheet, header, dashboard=''):

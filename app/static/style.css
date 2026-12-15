@@ -199,3 +199,16 @@ body{isolation:isolate}
 .biLegend strong{text-align:right}
 #biMetrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:720px){#biControls,#biMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#biPlot{grid-template-columns:1fr}}
+
+#biControls{margin-bottom:16px}
+#biPlot h3{grid-column:1/-1;margin:10px 0 0}
+#biControls input{width:100%;box-sizing:border-box}
+
+#biChat{padding:16px;margin:16px 0 22px;border:1px solid #829de280;border-radius:12px}
+#biChat summary{cursor:pointer;font-weight:700}
+#askChart{display:flex;gap:10px;flex-wrap:wrap}
+#askChart input{flex:1;min-width:160px}
+#messages{max-height:170px;overflow:auto}
+#messages p{padding:10px;border-radius:10px;background:#5085ea20;font-size:.9rem}
+#messages p:nth-child(odd){margin-left:10%;background:#5085ea33}
+#biControls input[type=date]{background:transparent;color:inherit;border:1px solid #829de280;padding:10px;border-radius:6px}
