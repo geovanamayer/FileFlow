@@ -413,3 +413,17 @@ def test_store_period():
         assert data['overview']['cards'][0][1] == 1
         for key in ['summaryPdf', 'pdf']:
             assert summarize(rows, headers, json.dumps({**q, key: True})).body.startswith(b'%PDF')
+
+
+def test_interactive_report():
+    import json
+    from app.analysis import summarize
+    rows = [['01', '2026-02-01', '2', '</script>', 'private'], ['02', '2026-05-01', '9', 'B', 'private']]
+    query = dict(group=0, metric=2, field=-1, term='', op='sum', interactive=True,
+                 dateIndex=1, fields=[3], store=dict(index=0, value='01'))
+    html = summarize(rows, ['Loja','Data','Valor','Produto','Outra'], json.dumps(query)).body.decode()
+    assert html.count('</script>') == 1
+    assert 'private' not in html
+    data = json.loads(html.split('const data=')[1].split(';\n')[0])
+    assert data['fields'] == ['Loja','Produto']
+    assert len(data['rows']) == 2 and data['store'] == 0

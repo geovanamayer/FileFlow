@@ -222,7 +222,18 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
   };
   const download = $('biPdf');
   const summary = $('summaryPdf');
-  const labels = new Map([[download,'Baixar gráficos em PDF'],[summary,'Baixar resumo em PDF']]);
+  const offline = $('offline');
+  const extras = $('extraFields');
+  extras.replaceChildren();
+  columns.forEach((c,i)=>{
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.value = i;
+    label.append(check,document.createTextNode(c.name));
+    extras.append(label);
+  });
+  const labels = new Map([[offline,'Baixar painel interativo'],[download,'Baixar gráficos em PDF'],[summary,'Baixar resumo em PDF']]);
   function loading(button, busy) {
     button.textContent = busy ? 'Baixando Resultados' : labels.get(button);
     button.setAttribute('aria-live','polite');
@@ -361,7 +372,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
       panels.append(box);
     }
   }
-  for (const button of [download,summary]) {
+  for (const button of [download,summary,offline]) {
     loading(button,false);
     button.disabled = true;
   }
@@ -433,12 +444,13 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     seq++;
     result = null;
     $('overview').hidden = true;
-    for (const button of [download,summary]) loading(button,false);
+    for (const button of [download,summary,offline]) loading(button,false);
     download.disabled = true;
     metric.disabled = op.value === 'count';
     plot.replaceChildren();
     $('biMetrics').replaceChildren();
-    status.textContent = 'Aplique os filtros para atualizar o painel.';
+    offline.disabled = true;
+    status.textContent = 'Atualizando filtros…';
   }
   function payload(extra = {}) {
     const body = new FormData();
@@ -449,7 +461,15 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     return body;
   }
   kind.onchange = () => controls.requestSubmit();
-  controls.oninput = clear;
+  let delay, pending;
+  controls.oninput = e => {
+    clearTimeout(delay);
+    pending?.abort();
+    clear();
+    delay = setTimeout(()=>{
+      if (id === analysisRequest) controls.requestSubmit();
+    },e.target===term ? 500 : 300);
+  };
   field.onchange = async () => {
     const selected = field.value;
     term.value = '';
@@ -472,25 +492,28 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     field.onchange();
     controls.requestSubmit();
   };
-  download.onclick = () => exportPdf(download);
-  summary.onclick = () => exportPdf(summary);
-  async function exportPdf(button) {
+  offline.onclick = () => exportReport(offline);
+  download.onclick = () => exportReport(download);
+  summary.onclick = () => exportReport(summary);
+  async function exportReport(button) {
     if (button.disabled) return;
     const brief = button === summary;
+    const interactive = button === offline;
+    const fields = Array.from(extras.querySelectorAll(':checked'),c=>+c.value);
     const current = seq;
     loading(button,true);
     try {
-      const response = await fetch(url,{method:'POST',body:payload({summaryPdf:brief,pdf:!brief,details:$('pdfDetails').checked})});
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) throw Error();
+      const response = await fetch(url,{method:'POST',body:payload({interactive,fields,summaryPdf:brief,pdf:button===download,details:$('pdfDetails').checked})});
+      if (!response.ok || !response.headers.get('content-type')?.startsWith(interactive?'text/html':'application/pdf')) throw Error();
       const blob = await response.blob();
       if (id !== analysisRequest || current !== seq) return;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = brief ? 'fileflow-resumo.pdf' : 'fileflow-painel.pdf';
+      a.download = interactive ? 'fileflow-interativo.html' : brief ? 'fileflow-resumo.pdf' : 'fileflow-painel.pdf';
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     } catch {
-      if (current === seq && id === analysisRequest) status.textContent = 'Não foi possível gerar o PDF. Tente novamente.';
+      if (current === seq && id === analysisRequest) status.textContent = 'Não foi possível gerar o relatório. Tente novamente.';
     } finally {
       if (current === seq && id === analysisRequest) {
         loading(button,false);
@@ -500,16 +523,20 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
   $('biValues').replaceChildren();
   controls.onsubmit = async e => {
     e.preventDefault();
+    clearTimeout(delay);
+    pending?.abort();
+    pending = new AbortController();
     clear();
     const current = seq;
     const body = payload();
     status.textContent = 'Calculando indicadores…';
     try {
-      const response = await fetch(url,{method:'POST',body});
+      const response = await fetch(url,{method:'POST',body,signal:pending.signal});
       const data = await readResponse(response);
       if (current !== seq || id !== analysisRequest) return;
       if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Erro ao calcular o painel.');
       result = data;
+      offline.disabled = false;
       overview(data.overview);
       const label = op.selectedOptions[0].text + (metric.disabled ? '' : ' de '+metric.selectedOptions[0].text);
       metrics($('biMetrics'),[[label,data.total],['Linhas filtradas',data.matched],['Linhas usadas',data.used],['Grupos',data.groups]]);

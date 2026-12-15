@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=73"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=74"></head>
 <body>
 <header><a class="brand" href="#inicio">▦ FileFlow</a><span>Conversão e qualidade de dados</span><a href="/docs">Documentação da API</a><a hidden id="analysisLink" href="#analise">Análise de dados</a><a hidden id="profileLink" href="#perfil" class="profileLink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2Z"/></svg>Meu perfil</a><button id="theme" class="secondary" type="button" aria-label="Modo noturno">☾ Modo noturno</button></header>
 <section id="access" class="panel"><div class="fileFlowArt" aria-hidden="true"><svg class="stream side0" viewBox="0 0 500 680" fill="none"><path class="trail" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-0s" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="trail" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-2s" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="trail" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-4s" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><circle cx="146" cy="210" r="5" class="port"/><circle cx="172" cy="375" r="5" class="port"/><circle cx="238" cy="512" r="5" class="port"/><circle cx="320" cy="349" r="5" class="port"/><circle cx="75" cy="584" r="5" class="port"/><circle cx="62" cy="125" r="5" class="port"/></svg><svg class="stream labels side0" viewBox="0 0 500 680"><g transform="translate(145 148)" style="color:var(--aqua)"><g class="drifting" style="animation-delay:-0s">
@@ -59,8 +59,15 @@
 <label>Até<input type="date" name="end"></label>
 <label>Filtrar coluna<select name="field"></select></label>
 <label>Contém<input type="text" name="term" list="biValues" placeholder="Todos os valores" maxlength="150"></label>
-<datalist id="biValues"></datalist><button>Aplicar filtros</button>
+<datalist id="biValues"></datalist><button>Atualizar agora</button>
 </form>
+<p class="note">Os filtros atualizam o painel automaticamente.</p>
+<details id="offlineBox"><summary>Relatório interativo · HTML</summary>
+<p>Escolha os cabeçalhos que deseja filtrar depois de baixar. O agrupamento já está incluído.</p>
+<div id="extraFields"></div>
+<p class="note">O HTML inclui dados de todas as lojas e períodos, inclusive os ocultos pelos filtros, além das colunas marcadas. O filtro de texto define um recorte fixo. Compartilhe apenas com pessoas autorizadas.</p>
+<button id="offline" type="button">Baixar painel interativo</button>
+</details>
 <label class="includeDetails"><input type="checkbox" id="pdfDetails" checked> Incluir tabelas completas nos PDFs</label>
 <p class="note">Se houver mais grupos do que o gráfico exibe, o PDF inclui páginas com a lista completa. Os filtros são mantidos.</p>
 <div class="section-title"><button type="button" class="secondary" id="biReset">Todos os valores · limpar filtros</button><button type="button" id="biPdf" disabled>Baixar gráficos em PDF</button></div>
@@ -113,7 +120,7 @@
 <h2>Minhas pastas</h2><form id="newfolder"><input required maxlength="80" name="name" aria-label="Nome da nova pasta" placeholder="Nova pasta, ex. Vendas"><button>Criar pasta</button></form>
 <nav id="folders" aria-label="Minhas pastas"></nav><p id="feedback" role="status"></p></section>
 <div class="layout"><section class="panel"><h2>Prepare seu arquivo</h2><form id="upload">
-<label for="destination">Salvar em</label><select id="destination" name="folder"></select><label for="operation">O que você quer fazer?</label><select id="operation" name="operation"><option value="clean">Limpar dados e baixar Excel</option><option value="csv_to_xlsx">CSV para Excel</option><option value="xlsx_to_csv">Excel para CSV</option><option value="xlsx_to_pdf">Excel para PDF</option><option value="validate">Verificar dados de CSV ou Excel</option></select>
+<label for="destination">Salvar em</label><select id="destination" name="folder"></select><label for="operation">O que você quer fazer?</label><select id="operation" name="operation"><option value="clean">Limpar dados e baixar Excel</option><option value="csv_to_xlsx">CSV para Excel</option><option value="xlsx_to_csv">Excel para CSV</option><option value="xlsx_to_pdf">Excel para PDF</option><option value="validate">Verificar dados de CSV ou Excel</option><option value="analysis">Análise de dados</option></select>
 <label class="drop" for="file"><strong>Escolha um arquivo</strong><span id="file-name">CSV, XLSX ou XLSM</span><input id="file" name="file" type="file" accept=".csv,.xlsx,.xlsm" required></label>
 <div class="options"><div><label for="separator">Separador do CSV</label><select id="separator" name="separator"><option value="auto">Automático</option><option value="&#9;">Tabulação</option><option value=";">Ponto e vírgula (;)</option><option value=",">Vírgula (,)</option><option value="|">Barra vertical (|)</option></select></div><div><label for="sheet">Número da aba Excel</label><input id="sheet" name="sheet" type="number" min="0" value="0"><small>A primeira aba é 0.</small></div></div>
 <fieldset id="cleaning"><legend>Limpeza opcional</legend>
@@ -127,7 +134,7 @@
 
 <button id="submit" type="submit">Processar arquivo</button><p id="message" role="status" aria-live="polite"></p>
 </form></section>
-<aside id="sample" class="panel" aria-live="polite" hidden></aside><aside class="panel details"><span class="badge">FILEFLOW 0.6</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Apenas sua conta acessa seus arquivos pelo site. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
+<aside id="sample" class="panel" aria-live="polite" hidden></aside><aside class="panel details"><span class="badge">FILEFLOW 0.8</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Apenas sua conta acessa seus arquivos pelo site. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
 <section class="history" hidden><div class="section-title"><h2>Meus arquivos</h2><button class="secondary" id="refresh" type="button">Atualizar</button></div><div id="jobs" aria-live="polite"><p>Nenhum arquivo processado ainda.</p></div></section>
 <footer><a href="#inicio">FileFlow</a>
 </footer>
@@ -148,4 +155,4 @@
 <form id="verifyForm"><label>Código de confirmação<input name="code" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6"></label>
 <p id="verifyError" role="alert"></p>
 <button>Confirmar e-mail</button> <button class="secondary" type="button" id="resend">Reenviar código</button>
-<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/analysis.js?v=73"></script><script src="/static/app.js?v=73"></script></body></html>
+<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/analysis.js?v=74"></script><script src="/static/app.js?v=74"></script></body></html>

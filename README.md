@@ -1,5 +1,11 @@
 # FileFlow
 
+## 0.8 · Filtros dinâmicos
+
+Escolha Análise de dados no menu do conversor para levar o arquivo selecionado ao painel. Ao alterar os filtros o site recalcula os indicadores automaticamente. Cada atualização de arquivo avulso reenvia o arquivo ao servidor.
+
+Em Relatório interativo, marque as colunas extras e baixe o HTML. Abra o arquivo em um navegador com JavaScript para ajustar a loja, período e busca textual sem conexão. O HTML contém as linhas de todas as lojas e períodos incluídos no recorte de texto inicial, com os campos de agrupamento, medida, lojas, datas e colunas selecionadas. Compartilhe apenas com pessoas autorizadas. O gráfico de barras mantém o agrupamento e o cálculo escolhidos. O PDF continua estático.
+
 Em Análise de dados, combine loja e período antes de baixar o PDF. Loja, filial e unidade usam correspondência exata. Quando há várias colunas com títulos numéricos, selecione uma apenas se ela representar uma loja. Nesse caso o filtro considera linhas com quantidade positiva naquela coluna. Teste [lojas.csv](examples/lojas.csv) com loja 1037 e março de 2026. A soma de Quantidade é 20.
 
 Com **Incluir tabelas completas** marcado, os PDFs incluem anexos para os quadros com mais de seis itens e para o gráfico personalizado com mais de doze grupos. São resultados agrupados com filtros aplicados. Para conservar apenas os gráficos, desmarque a opção.

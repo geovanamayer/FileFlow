@@ -125,6 +125,9 @@ def summarize(rows, headers, options):
         idx = store['index']
         exact = store.get('value')
         store_label = headers[idx] + (' · ' + str(exact) if exact is not None else ' > 0')
+    if query.get('interactive'):
+        from .interactive import interactive
+        return interactive(headers, rows, query, dimension)
     buckets = {}
     selected = []
     for row in rows:

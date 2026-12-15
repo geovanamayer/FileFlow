@@ -109,7 +109,26 @@ function summary(m) {
     m.duplicates + ' duplicadas removidas';
 }
 
+let previousOperation = operation.value;
+operation.addEventListener('change', () => {
+  if (operation.value !== 'analysis') {
+    previousOperation = operation.value;
+    return;
+  }
+  operation.value = previousOperation;
+  const target = document.getElementById('analyzeForm').elements;
+  if (file.files.length) {
+    target.file.files = file.files;
+    target.file.dispatchEvent(new Event('change'));
+    target.sheet.value = sheet.value || '0';
+    target.separator.value = separator.value;
+    target.header.value = previousOperation === 'xlsx_to_pdf' ? form.elements.header.value : '0';
+  }
+  location.hash = 'analise';
+});
+
 form.addEventListener('input', e => {
+  if (e.target === operation && operation.value === 'analysis') return;
   if (e.target.id === 'destination') return;
   if (e.target === file) sheet.value = 0;
   configure(e.target === file);
