@@ -206,6 +206,49 @@ function dashboard(columns, url, original, id, metrics, format) {
     controls.requestSubmit();
   };
   const download = $('biPdf');
+  const summary = $('summaryPdf');
+  function overview(data) {
+    if (!data) return;
+    $('overview').hidden = false;
+    summary.disabled = false;
+    metrics($('summaryCards'),data.cards);
+    const panels = $('summaryPanels');
+    panels.replaceChildren();
+    for (const panel of data.panels) {
+      const box = element('article','');
+      const label = panel.title+' · '+panel.items.length+' de '+panel.size;
+      if (panel.index != null) {
+        const explore = element('button',label,'secondary');
+        explore.type = 'button';
+        explore.onclick = () => {
+          group.value = panel.index;
+          op.value = 'count';
+          kind.value = 'auto';
+          controls.requestSubmit();
+          $('biMetrics').scrollIntoView({block:'center'});
+        };
+        box.append(explore);
+      } else {
+        box.append(element('h3',label));
+        if (!panel.items.length) box.append(element('p','Sem ocorrências'));
+      }
+      const max = Math.max(...panel.items.map(pair=>pair[1]));
+      for (const [key,value] of panel.items) {
+        const row = element('div','','frequency');
+        const bar = document.createElement('progress');
+        bar.max = max;
+        bar.value = value;
+        bar.setAttribute('aria-label',key);
+        row.append(element('span',key),bar,element('strong',format(value)));
+        box.append(row);
+      }
+      panels.append(box);
+    }
+  }
+  for (const button of [download,summary]) {
+    button.removeAttribute('aria-busy');
+    button.disabled = true;
+  }
   function draw() {
     plot.replaceChildren();
     if (!result?.points.length) return;
@@ -273,6 +316,8 @@ function dashboard(columns, url, original, id, metrics, format) {
   function clear() {
     seq++;
     result = null;
+    $('overview').hidden = true;
+    for (const button of [download,summary]) button.removeAttribute('aria-busy');
     download.disabled = true;
     metric.disabled = op.value === 'count';
     plot.replaceChildren();
@@ -310,23 +355,31 @@ function dashboard(columns, url, original, id, metrics, format) {
     field.onchange();
     controls.requestSubmit();
   };
-  download.onclick = async () => {
+  download.onclick = () => exportPdf(download);
+  summary.onclick = () => exportPdf(summary);
+  async function exportPdf(button) {
+    if (button.disabled) return;
+    const brief = button === summary;
     const current = seq;
-    download.disabled = true;
+    button.disabled = true;
+    button.setAttribute('aria-busy','true');
     try {
-      const response = await fetch(url,{method:'POST',body:payload({pdf:true})});
+      const response = await fetch(url,{method:'POST',body:payload(brief ? {summaryPdf:true} : {pdf:true})});
       if (!response.ok || !response.headers.get('content-type')?.startsWith('application/pdf')) throw Error();
       const blob = await response.blob();
       if (id !== analysisRequest || current !== seq) return;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'fileflow-painel.pdf';
+      a.download = brief ? 'fileflow-resumo.pdf' : 'fileflow-painel.pdf';
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     } catch {
       if (current === seq && id === analysisRequest) status.textContent = 'Não foi possível gerar o PDF. Tente novamente.';
     } finally {
-      if (current === seq && id === analysisRequest) download.disabled = false;
+      if (current === seq && id === analysisRequest) {
+        button.removeAttribute('aria-busy');
+        button.disabled = false;
+      }
     }
   };
   $('biValues').replaceChildren();
@@ -342,6 +395,7 @@ function dashboard(columns, url, original, id, metrics, format) {
       if (current !== seq || id !== analysisRequest) return;
       if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Erro ao calcular o painel.');
       result = data;
+      overview(data.overview);
       const label = op.selectedOptions[0].text + (metric.disabled ? '' : ' de '+metric.selectedOptions[0].text);
       metrics($('biMetrics'),[[label,data.total],['Linhas filtradas',data.matched],['Linhas usadas',data.used],['Grupos',data.groups]]);
       status.textContent = data.used ? (data.period ? data.period+' · ' : '')+'Por '+group.selectedOptions[0].text+' · '+data.points.length+' de '+data.groups+' grupos exibidos. Indicadores incluem todos os grupos filtrados.' : 'Nenhum valor para esta seleção.';

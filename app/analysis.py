@@ -98,7 +98,7 @@ def summarize(rows, headers, options):
             raise HTTPException(422, 'Confira as datas inicial e final.') from exc
         period = f"{headers[date_index]} de {start or 'início'} até {end or 'fim'}"
     buckets = {}
-    matched = 0
+    selected = []
     for row in rows:
         if term and not any(term in v.casefold() for v in (row if field == -1 else [row[field]])):
             continue
@@ -110,7 +110,7 @@ def summarize(rows, headers, options):
                     continue
             except (ValueError, OverflowError) as exc:
                 raise HTTPException(422, 'A coluna contém datas inválidas.') from exc
-        matched += 1
+        selected.append(row)
         if op != 'count' and not row[metric]:
             continue
         key = row[group]
@@ -126,8 +126,14 @@ def summarize(rows, headers, options):
         points.sort(key=lambda pair: number(pair[0]) if pair[0] else math.inf)
     else:
         points.sort(key=lambda pair: -pair[1])
-    report = dict(period=period, matched=matched, used=len(values), groups=len(points),
+    report = dict(period=period, matched=len(selected), used=len(values), groups=len(points),
                 total=aggregate(values) if values else None, points=points[:12])
+    if query.get('smart') and selected:
+        from .overview import overview, overview_pdf
+        report['overview'] = overview(headers, selected)
+        if query.get('summaryPdf'):
+            scope = 'Todas as colunas' if field == -1 else headers[field]
+            return overview_pdf(report['overview'], scope, query['term'].strip(), period)
     if query.get('smart') or query.get('pdf'):
         from .dashboard import charts, pdf
         report['charts'] = charts(report, dimension, op, query.get('kind', 'auto'))

@@ -1,5 +1,9 @@
 # FileFlow
 
+## 0.7 · Visão geral automática
+
+Ao analisar um arquivo, os filtros de texto e período atualizam o resumo. A visão geral prioriza até três dimensões categóricas, com até seis grupos por quadro. Vazios e erros reconhecidos do Excel ficam fora das contagens por grupo. O quadro de qualidade lista erros e lacunas em colunas parcialmente preenchidas. A contagem de erros considera células, inclusive quando várias pertencem à mesma linha. Clique nos títulos para explorar as colunas. Baixe o resumo em página única ou os gráficos personalizados em páginas individuais.
+
 ## 0.6.1 · Assistente de gráficos e PDF
 
 No painel de BI, experimente “soma de valor por loja de 11/12/2026 a 12/12/2026” com examples/analise.csv. O resultado é 7. O assistente usa regras locais, nomes de colunas e datas DD/MM/AAAA inclusivas. Sem cálculo explícito usa média simples. Uma data isolada seleciona um dia. Confira a interpretação antes de exportar. Filtros anteriores permanecem até a limpeza. Use Contém para buscar trechos em todas as colunas ou em uma delas.

@@ -359,3 +359,17 @@ def test_analysis_excel():
         assert client.post('/api/register', data={'username': 'teste.' + uuid4().hex, 'password': 'Ponte vento lua 123'}).is_success
         response = client.post('/api/analysis', data={'sheet': 1}, files={'file': ('demo.xlsx', stream.getvalue())})
         assert response.json()['columns'][1]['stats']['mean'] == 9.5
+
+
+def test_filtered_overview():
+    from app.analysis import summarize
+    import json
+    rows = [['Sul', '001', 'A'], ['Sul', '001', '#N/A'], ['Norte', '002', 'B']]
+    query = dict(group=0, metric=1, field=0, op='count', term='Sul', smart=True)
+    def run():
+        return summarize(rows, ['CLUSTER', 'COD PRODUTO', 'CAT'], json.dumps(query))
+    data = run()['overview']
+    assert [n for _, n in data['cards']] == [2, 1, 1, 1]
+    assert data['panels'][1]['items'] == [['A', 1]]
+    query.update(summaryPdf=True)
+    assert run().body.count(b'/Type /Page\n') == 1

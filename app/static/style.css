@@ -212,3 +212,15 @@ body{isolation:isolate}
 #messages p{padding:10px;border-radius:10px;background:#5085ea20;font-size:.9rem}
 #messages p:nth-child(odd){margin-left:10%;background:#5085ea33}
 #biControls input[type=date]{background:transparent;color:inherit;border:1px solid #829de280;padding:10px;border-radius:6px}
+
+#summaryCards{grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0}
+#summaryPanels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#summaryPanels article{border:1px solid #8198cc66;border-radius:12px;padding:14px}
+#summaryPanels article:last-child progress{accent-color:#d47e37}
+#summaryPanels h3{margin:4px 0 14px;font-size:1rem}
+#overview{margin:24px 0 32px}
+#bi button[aria-busy=true]{opacity:1;cursor:wait}
+#bi button[aria-busy=true]::before{content:'⚙︎';display:inline-block;font:22px/1 'Segoe UI Symbol',sans-serif;margin-right:8px;vertical-align:middle;animation:pdfGear 1.4s linear infinite}
+@keyframes pdfGear{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#bi button[aria-busy=true]::before{animation:none}}
+@media(max-width:720px){#summaryPanels{grid-template-columns:1fr}#summaryCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
