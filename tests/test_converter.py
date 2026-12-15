@@ -81,6 +81,20 @@ class ConversionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Limite'):
             read_table(source, ';')
 
+    def test_pdf_preview_uses_saved_values_and_real_header(self):
+        from app.converter import prepare
+        source = self.folder / 'titles.xlsx'
+        book = Workbook()
+        book.active.append(['Instruções'])
+        book.active.append(['Produto', 'Valor', 'Código'])
+        book.active.append(['Flores', '=1+2', '001'])
+        book.save(source)
+        headers, rows, metrics = prepare(source, ';', 0, {'pdf': True})
+        self.assertEqual(metrics['header_row'], 2)
+        self.assertEqual(headers[0], 'Produto')
+        self.assertEqual(rows, [['Flores', '', '001']])
+        self.assertEqual(prepare(source, ';', 0, {'pdf': True, 'header': 1})[0][0], 'Instruções')
+
     def test_pdf_is_created(self):
         source = self.folder / 'input.xlsx'
         workbook = Workbook()

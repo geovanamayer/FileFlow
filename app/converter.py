@@ -1,22 +1,13 @@
 import csv
-from io import BytesIO
-import zipfile
 from pathlib import Path
-from xml.sax.saxutils import escape
-
 from itertools import islice
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4, landscape
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph
-
 MAX_ROWS = 50000
 MAX_COLUMNS = 100
 
 
-def read_table(path: Path, separator: str, sheet: int = 0):
+def read_table(path: Path, separator: str, sheet: int = 0, cached=False):
     if path.suffix == '.csv':
         with path.open(encoding='utf-8-sig', newline='') as stream:
             reader = csv.reader(stream, delimiter=separator, strict=True)
@@ -27,10 +18,12 @@ def read_table(path: Path, separator: str, sheet: int = 0):
                     raise ValueError('Mais campos que cabeçalhos. Confira o separador.')
                 rows.append(row + [''] * (len(headers) - len(row)))
     else:
-        with zipfile.ZipFile(path) as archive:
-            if sum(item.file_size for item in archive.infolist()) > 100 * 1024 * 1024:
-                raise ValueError('Planilha descompactada excede 100 MB.')
-        workbook = load_workbook(BytesIO(path.read_bytes()), read_only=True, data_only=False)
+        stream = path.open('rb')
+        try:
+            workbook = load_workbook(stream, read_only=True, data_only=cached)
+        except Exception:
+            stream.close()
+            raise
         try:
             if sheet >= len(workbook.worksheets):
                 raise ValueError('A aba selecionada não existe. A primeira aba é 0.')
@@ -55,6 +48,7 @@ def read_table(path: Path, separator: str, sheet: int = 0):
             rows = records[1:]
         finally:
             workbook.close()
+            stream.close()
     if not headers:
         raise ValueError('Arquivo vazio ou sem cabeçalho.')
     if len(rows) > MAX_ROWS or len(headers) > MAX_COLUMNS:
@@ -94,8 +88,28 @@ def detect(path):
 def prepare(source, separator, sheet, options):
     if separator == 'auto':
         separator = detect(source) if source.suffix == '.csv' else ';'
-    headers, rows = read_table(source, separator, sheet)
-    stats = dict(input_rows=len(rows), duplicates=0, empty=0, trimmed=0)
+    pdf = options.get('pdf', False)
+    headers, rows = read_table(source, separator, sheet, cached=pdf)
+    start = 0
+    if pdf:
+        records = [headers, *rows]
+        if options.get('header'):
+            start = options['header'] - 1
+            if not 0 <= start < len(records):
+                raise ValueError('Linha de cabeçalho inexistente.')
+        else:
+            counts = [sum(bool(v.strip()) for v in row) for row in records[:15]]
+            if counts[0] * 2 < max(counts):
+                start = next(i for i, n in enumerate(counts) if n >= max(counts) * .8)
+        headers = [v.strip() or f'Coluna {i}' for i, v in enumerate(records[start], 1)]
+        rows = records[start+1:]
+        columns = options.get('columns')
+        if columns is not None:
+            if not columns or min(columns) < 0 or max(columns) >= len(headers):
+                raise ValueError('Selecione colunas existentes na aba.')
+            headers = [headers[i] for i in columns]
+            rows = [[row[i] for i in columns] for row in rows]
+    stats = dict(header_row=start+1, input_rows=len(rows), duplicates=0, empty=0, trimmed=0)
     seen, result = set(), []
     for row in rows:
         if options.get('trim'):
@@ -117,7 +131,7 @@ def prepare(source, separator, sheet, options):
 
 
 def convert(source: Path, target: Path, operation: str, separator: str, sheet: int, options=None):
-    headers, rows, stats = prepare(source, separator, sheet, options or {})
+    headers, rows, stats = prepare(source, separator, sheet, {**(options or {}), 'pdf': operation == 'xlsx_to_pdf'})
     separator = stats['separator']
     if operation in ('csv_to_xlsx', 'clean'):
         workbook = Workbook()
@@ -134,18 +148,10 @@ def convert(source: Path, target: Path, operation: str, separator: str, sheet: i
             writer = csv.writer(stream, delimiter=separator)
             writer.writerows([[safe_csv(v) for v in row] for row in [headers, *rows]])
     elif operation == 'xlsx_to_pdf':
-        if len(headers) > 12 or len(rows) > 1000:
-            raise ValueError('PDF: limite de 12 colunas e 1.000 linhas para manter a legibilidade.')
-        style = getSampleStyleSheet()['BodyText']
-        style.fontSize, style.leading = 8, 10
-        cells = [[Paragraph(escape(str(v)), style) for v in row] for row in [headers, *rows]]
-        document = SimpleDocTemplate(str(target), pagesize=landscape(A4),
-                                     leftMargin=24, rightMargin=24, topMargin=24, bottomMargin=24)
-        table = Table(cells, repeatRows=1, colWidths=[document.width / len(headers)] * len(headers))
-        table.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#dce8ff')),
-                                  ('GRID', (0, 0), (-1, -1), .3, colors.HexColor('#cbd5e1')),
-                                  ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
-        document.build([table])
+        if len(rows) > 1000:
+            raise ValueError('PDF: limite de 1.000 linhas.')
+        from app.pdf_export import export_table
+        export_table(target, headers, rows, stats['header_row'])
     elif operation == 'validate':
         issues = []
         for index, header in enumerate(headers):

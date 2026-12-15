@@ -1,5 +1,17 @@
 # FileFlow
 
+## 0.5 · Análise exploratória
+
+Após entrar, abra **Análise de dados** e envie CSV UTF-8, XLSX ou XLSM. Também é possível analisar o original de um processamento salvo. O envio avulso usa um arquivo temporário. Selecione uma coluna para explorar frequências e estatísticas ou baixe o resumo por coluna em CSV.
+
+Teste com [analise.csv](examples/analise.csv). São 5 linhas, 1 repetição, 1 célula vazia e 95% de preenchimento. A coluna valor tem média 21,6, mediana 2 e um valor atípico (100).
+
+A análise remove espaços nas extremidades e conta repetições além da primeira. Os tipos são inferidos, com proteção para códigos com zeros à esquerda. Ponto ou vírgula simples indica decimal. Fórmulas usam resultados salvos. O desvio padrão é populacional. Com pelo menos quatro números usamos quartis inclusivos e limites de 1,5 vezes o intervalo interquartil. Os valores atípicos permanecem na amostra.
+
+API autenticada — POST /api/analysis (file, separator, sheet, header) e GET /api/jobs/{id}/analysis.
+
+## Projeto
+
 Plataforma de conversão e validação de arquivos, com Python e FastAPI. Primeira versão de um projeto de portfólio focado em backend, automação e dados.
 
 ## Funcionalidades implementadas
@@ -39,7 +51,7 @@ Essa configuração usa API, worker Celery, PostgreSQL e Redis, com volumes para
 | Método | Rota | Finalidade |
 |---|---|---|
 | POST | `/api/jobs` | Enviar arquivo multipart com `file`, `operation`, `separator` e `sheet` |
-| GET | `/api/jobs` | Consultar as últimas 20 execuções |
+| GET | `/api/jobs` | Consultar as execuções da conta |
 | GET | `/api/jobs/{id}` | Consultar status e métricas |
 | GET | `/api/jobs/{id}/download` | Baixar resultado concluído |
 | GET | `/health` | Verificar o processo da API |
@@ -60,10 +72,10 @@ python -m pytest -q
 
 ## Limitações desta versão
 
-- Demonstração de usuário único, sem autenticação. Execute apenas em localhost.
-- Upload de até 10 MB; 50.000 linhas e 100 colunas. PDF limitado a 1.000 linhas e 12 colunas.
+- Demonstração local com cadastro e sessão por usuário. Execute apenas em localhost.
+- Sem teto fixo de MB no aplicativo. Limites de processamento: 50.000 linhas e 100 colunas. PDF limitado a 1.000 linhas, em blocos de largura variável.
 - CSV deve usar UTF-8. Valores são tratados como texto para preservar identificadores.
-- Excel → PDF gera uma tabela: não preserva gráficos, estilos ou layout de impressão. Fórmulas são exportadas como texto e não são calculadas.
+- Excel → PDF gera uma tabela: não preserva gráficos, estilos ou layout de impressão. Na prévia de Excel para PDF e no PDF, usamos os resultados salvos no Excel. Fórmulas sem resultado salvo ficam em branco. A linha dos títulos pode ser escolhida manualmente. Linhas anteriores são omitidas.
 - CSV exportado neutraliza prefixos de fórmula com apóstrofo, alterando intencionalmente esses valores para uso seguro em planilhas.
 - Validação genérica de vazios e duplicatas; não valida ainda regras específicas de vendas.
 - Arquivos permanecem em `runtime/` (ou volume Docker) até limpeza manual. Não envie dados sensíveis para esta demonstração.
@@ -74,7 +86,7 @@ python -m pytest -q
 ## Próximas entregas
 
 - Importação de vendas no PostgreSQL, com regras de negócio e deduplicação.
-- Migrações, autenticação, retenção automática e limites por usuário.
+- Migrações, retenção automática e limites por usuário.
 - Idempotência e recuperação de execuções interrompidas.
 - Word → PDF e avaliação de PDF → Word/OCR.
 - Sugestão de mapeamento de colunas por IA, sujeita a confirmação.
@@ -90,3 +102,86 @@ Cada regra é opcional. A saída é uma nova planilha de texto da aba selecionad
 POST /api/preview aceita os mesmos campos de /api/jobs. Use operation=clean com os booleanos
 trim, drop_empty e deduplicate. Para CSV, separator=auto considera ponto e vírgula, vírgula,
 barra vertical e tabulação. Se houver ambiguidade, selecione manualmente.
+
+## Perfil e pastas (0.3)
+
+Crie uma conta local com usuário e senha de pelo menos oito caracteres. A sessão dura 24 horas.
+Crie pastas pelo perfil, escolha o destino antes de processar ou use Mover para em Meus arquivos.
+O link Original baixa o arquivo enviado. A prévia é temporária. Os registros anteriores à versão
+0.3 permanecem no armazenamento sem vínculo com contas e não aparecem na listagem.
+
+A API usa cookie de sessão. POST /api/register e /api/login recebem username e password por formulário.
+GET /api/profile lista as pastas. POST /api/folders recebe name. POST /api/jobs e
+/api/jobs/{id}/move aceitam folder (vazio para remover da pasta). POST /api/logout encerra a sessão.
+Não há cota de disco ou expiração de arquivos. Mantenha o serviço local.
+
+XLSM é aceito para leitura dos dados, sem executar macros. A prévia e o envio não têm limite fixo em MB.
+
+Na operação Excel para PDF, clique em Pré-visualizar dados para pesquisar e marcar colunas.
+A ordem original é mantida. Na API, envie columns=1,3 para incluir a primeira e terceira
+colunas. Omitir o campo inclui todas.
+
+## Acesso e perfil
+
+Use Meu perfil no rodapé para criar pastas ou adicionar um e-mail a uma conta local.
+Cadastros por e-mail e alterações de endereço exigem um código enviado por SMTP.
+Configure SMTP_HOST, SMTP_PORT (587 STARTTLS ou 465 TLS), SMTP_USER, SMTP_PASSWORD e
+SMTP_FROM no .env local e reinicie o servidor. Mantenha SESSION_SECRET estável entre processos.
+A primeira requisição retorna 202 quando o envio é aceito. Repita com o campo code
+em até 10 minutos. São permitidas cinco tentativas e um reenvio por minuto.
+Contas antigas podem confirmar no perfil com a senha atual. Cadastro apenas por usuário continua disponível.
+Não há associação automática entre contas locais e provedores externos.
+
+Para ativar o login externo, copie .env.example para .env e configure localmente
+o ID e o segredo de cada aplicativo web. Defina SESSION_SECRET com um segredo aleatório.
+Cadastre os retornos exatos (use o mesmo endereço de FILEFLOW_URL no navegador):
+
+- Google, cliente OAuth Web: http://127.0.0.1:8000/auth/google/callback
+- Microsoft, aplicativo Web para contas pessoais: http://127.0.0.1:8000/auth/microsoft/callback
+
+Para Microsoft, se necessário, registre o retorno HTTP de loopback no manifesto.
+Reinicie o servidor. Em Docker, injete as variáveis no serviço api.
+Nunca publique o .env. Login externo requer configuração real e validação no provedor.
+
+### Remetente dos códigos
+
+Escolha um remetente no .env local. Os destinatários podem usar Gmail ou Outlook em ambos os casos.
+- MAIL_PROVIDER=gmail usa smtp.gmail.com e SMTP_PORT=587. Configure SMTP_USER com o Gmail remetente e SMTP_PASSWORD com uma senha de app do Google.
+- MAIL_PROVIDER=outlook usa Microsoft Graph com consentimento delegado Mail.Send e offline_access. Configure OUTLOOK_CLIENT_ID, OUTLOOK_CLIENT_SECRET e OUTLOOK_REFRESH_TOKEN. Renove o token quando expirar ou for revogado.
+- MAIL_PROVIDER=smtp mantém a configuração SMTP personalizada.
+
+Reinicie o servidor após configurar. Não compartilhe segredos ou publique o .env.
+
+## Migrar do SQLite para Supabase no Windows
+
+Use um projeto Supabase novo. Mantenha o esquema fileflow fora da API pública.
+Aguarde os trabalhos terminarem e pare a API e os workers. Abra migrar-supabase.bat,
+confira as contagens e digite MIGRAR. Cole a URI do Session pooler na porta 5432,
+sem parâmetros, mantendo [YOUR-PASSWORD] para digitar a senha separadamente.
+O programa faz backup em runtime, copia para o esquema fileflow em uma transação,
+confere os registros e grava DATABASE_URL em .env. Guarde esse arquivo em segredo.
+Se a gravação falhar depois da cópia, configure DATABASE_URL com a mesma URI e
+senha codificada para URL. O programa recusa um destino preenchido.
+
+Reabra iniciar.bat e entre de novo. Sessões e códigos pendentes ficam de fora.
+Os arquivos e a configuração de Gmail continuam locais. Para voltar à cópia
+anterior, pare a API e retire DATABASE_URL de .env. Alterações posteriores no
+PostgreSQL não serão sincronizadas com o SQLite.
+
+## Login social e envio de códigos no Windows
+
+Execute configurar-login.bat no computador do servidor. O assistente usa a
+proteção DPAPI da conta Windows e grava runtime/server.dpapi. A configuração
+local tem precedência sobre as variáveis de cada provedor cadastrado.
+O servidor precisa rodar com o mesmo usuário Windows. No Linux, use as
+variáveis de ambiente de .env.example. Nunca publique .env ou runtime.
+
+1. Google Cloud — crie um cliente OAuth Web, cadastre a URL exibida e informe
+   ID e segredo no assistente. Se estiver em modo de teste, inclua as contas de teste.
+2. Microsoft Entra — registre um aplicativo Web para contas pessoais e informe
+   o ID do aplicativo e o valor do segredo. Use o retorno exato exibido.
+3. Gmail — escolha o remetente e informe uma senha de aplicativo do Google.
+   A conexão SMTP é testada sem enviar mensagens.
+
+Reinicie o servidor. Teste cada login em janela privada e confirme o recebimento
+do código no perfil. Logins sociais têm identidades separadas das contas locais.

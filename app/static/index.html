@@ -1,25 +1,112 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=2"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=50"></head>
 <body>
-<header><a class="brand" href="/">▦ FileFlow</a><span>Conversão e qualidade de dados</span><a href="/docs">Documentação da API</a></header>
-<main>
-<section class="intro"><span class="eyebrow">SEU FLUXO DE ARQUIVOS, SIMPLIFICADO</span><h1>Do arquivo bruto<br>ao próximo passo.</h1><p>Converta planilhas e encontre inconsistências em um só lugar. Envie seu arquivo e acompanhe o processamento.</p></section>
+<header><a class="brand" href="#inicio">▦ FileFlow</a><span>Conversão e qualidade de dados</span><a href="/docs">Documentação da API</a><a hidden id="analysisLink" href="#analise">Análise de dados</a><a hidden id="profileLink" href="#perfil" class="profileLink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2Z"/></svg>Meu perfil</a><button id="theme" class="secondary" type="button" aria-label="Modo noturno">☾ Modo noturno</button></header>
+<section id="access" class="panel"><div class="fileFlowArt" aria-hidden="true"><svg class="stream side0" viewBox="0 0 500 680" fill="none"><path class="trail" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-0s" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="trail" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-2s" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="trail" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-4s" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><circle cx="146" cy="210" r="5" class="port"/><circle cx="172" cy="375" r="5" class="port"/><circle cx="238" cy="512" r="5" class="port"/><circle cx="320" cy="349" r="5" class="port"/><circle cx="75" cy="584" r="5" class="port"/><circle cx="62" cy="125" r="5" class="port"/></svg><svg class="stream labels side0" viewBox="0 0 500 680"><g transform="translate(145 148)" style="color:var(--aqua)"><g class="drifting" style="animation-delay:-0s">
+ <rect class="flowPaper" x="-46" y="-54" width="92" height="108" rx="15" stroke="currentColor" stroke-width="1.4"/>
+ <g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><rect x="-23" y="-32" width="46" height="36" rx="4"/><path d="M-23 -20H23M-23 -8H23M-8 -20V4M8 -20V4"/></g>
+ <text y="34" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700" letter-spacing="1">CSV</text></g></g><g transform="translate(235 558)" style="color:var(--blue)"><g class="drifting" style="animation-delay:-4s">
+ <rect class="flowPaper" x="-46" y="-54" width="92" height="108" rx="15" stroke="currentColor" stroke-width="1.4"/>
+ <g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M-24 3V-30H-6L1 -23H23V3ZM-24 -16H23"/></g>
+ <text y="34" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700" letter-spacing="1">XLSX</text></g></g></svg><svg class="stream side1" viewBox="0 0 500 680" fill="none"><path class="trail" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-1s" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="trail" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-3s" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="trail" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-5s" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><circle cx="146" cy="210" r="5" class="port"/><circle cx="172" cy="375" r="5" class="port"/><circle cx="238" cy="512" r="5" class="port"/><circle cx="320" cy="349" r="5" class="port"/><circle cx="75" cy="584" r="5" class="port"/><circle cx="62" cy="125" r="5" class="port"/></svg><svg class="stream labels side1" viewBox="0 0 500 680"><g transform="translate(319 205)" style="color:var(--lilac)"><g class="drifting" style="animation-delay:-2s">
+ <rect class="flowPaper" x="-46" y="-54" width="92" height="108" rx="15" stroke="currentColor" stroke-width="1.4"/>
+ <g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M-16 5V-34H5L17 -22V5ZM5 -34V-22H17M-8 -13H9M-8 -5H5"/></g>
+ <text y="34" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700" letter-spacing="1">PDF</text></g></g><g transform="translate(358 570)" style="color:var(--aqua)"><g class="drifting" style="animation-delay:-6s">
+ <rect class="flowPaper" x="-46" y="-54" width="92" height="108" rx="15" stroke="currentColor" stroke-width="1.4"/>
+ <g stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"><path d="M-22 4H22M-15 -5V-14M0 -5V-32M15 -5V-23" stroke-width="6"/></g>
+ <text y="34" text-anchor="middle" fill="currentColor" font-size="16" font-weight="700" letter-spacing="1">BI</text></g></g></svg></div>
+<h1>FileFlow</h1><p>Entre para organizar e converter suas planilhas.</p>
+<form id="auth"><label>E-mail ou usuário<input name="username" required minlength="3" maxlength="254" autocomplete="username"></label>
+<label>Senha<input name="password" type="password" required minlength="8" maxlength="256" autocomplete="current-password"></label>
+<div hidden id="confirmBox"><p class="note">Cadastre um e-mail ou um usuário no formato nome.sobrenome.</p><label>Confirme a senha<input type="password" id="repeatPassword" minlength="8" autocomplete="new-password" maxlength="256"></label>
+<p class="note">Use de 8 a 256 caracteres. Prefira uma frase longa e exclusiva.</p></div>
+<button id="authSubmit" value="login">Entrar</button> <button id="authMode" type="button" class="secondary">Criar conta</button>
+<p role="alert" id="notice"></p></form>
+<div class="providers"><button disabled id="google">Continuar com Google</button>
+<button disabled id="microsoft">Continuar com Microsoft</button>
+<small id="providerStatus"></small></div></section>
+<main hidden>
+<section hidden id="analysis" aria-labelledby="analysisTitle">
+<a href="#inicio">← Voltar ao conversor</a>
+<h1 id="analysisTitle">Análise de dados</h1>
+<form class="panel" id="analyzeForm">
+<label>Arquivo original<input type="file" name="file" required accept=".csv,.xlsx,.xlsm"></label>
+<label id="csvOption">Separador CSV<select name="separator"><option value="auto">Automático</option><option value=";">Ponto e vírgula</option><option value=",">Vírgula</option><option value="|">Barra vertical</option><option value="&#9;">Tabulação</option></select></label>
+<label id="excelOption" hidden>Aba (primeira = 0)<input type="number" name="sheet" value="0" min="0" required></label>
+<label>Linha dos títulos<input type="number" name="header" value="0" min="0" required></label>
+<button>Analisar dados</button>
+<small>CSV em UTF-8, XLSX ou XLSM · 0 detecta os títulos automaticamente. O envio para análise é temporário.</small>
+</form>
+<p id="analysisStatus" role="status"></p>
+<div id="report" hidden>
+<div class="section-title"><h2 id="reportTitle"></h2><button class="secondary" id="exportReport">Baixar relatório CSV</button></div>
+<div id="kpis"></div>
+<section class="panel"><div class="section-title"><h2>Qualidade por coluna</h2><input id="findField" type="search" placeholder="Buscar coluna" aria-label="Buscar coluna"></div>
+<div class="scroll"><table><thead><tr><th>Coluna</th><th>Tipo sugerido</th><th>Vazios</th><th>Distintos</th><th>Preenchimento</th><th>Atípicos</th></tr></thead><tbody id="fields"></tbody></table></div>
+<p class="note">Clique no nome de uma coluna para ver as estatísticas e os valores mais frequentes.</p>
+</section>
+<section class="panel" id="fieldDetails"></section>
+<p class="note">A análise ignora espaços nas extremidades e usa os resultados salvos das fórmulas. Duplicadas são repetições de linhas completas após a primeira. Valores distintos excluem vazios. Atípicos usam a regra de 1,5 × intervalo interquartil com pelo menos quatro números. O desvio padrão é populacional.</p>
+</div></section>
+<section class="panel" id="profile" hidden>
+<a href="#inicio">← Voltar ao conversor</a>
+<div class="person"><span id="initials" aria-hidden="true"></span><div class="about">
+<h2 id="account"></h2><div id="handle"></div><div id="identity"></div></div>
+<button id="editToggle" aria-controls="editProfile" aria-expanded="false">Editar perfil</button>
+<button class="secondary" id="logout">Sair</button></div>
+<div id="editProfile" hidden><div class="photoSettings">
+<label class="photoPicker">Escolher foto<input id="photo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<button class="secondary" id="removePhoto" hidden>Remover foto</button>
+<small id="photoStatus" role="status">JPG, PNG ou WebP · Recorte central</small>
+</div><form id="nameForm">
+<label>Nome de exibição<input name="display_name" maxlength="80" required autocomplete="nickname"></label>
+<button class="secondary">Salvar nome</button><p id="nameStatus" role="status"></p></form>
+<div id="confirmedAddress" hidden><p>E-mail confirmado</p>
+<button type="button" class="secondary" id="changeAddress">Alterar e-mail</button></div>
+<form id="emailForm">
+<div id="localFields">
+<label>Senha atual do FileFlow<input type="password" name="password" required autocomplete="current-password"></label>
+<label>E-mail de acesso<input type="email" name="email" required maxlength="254" placeholder="Gmail ou Outlook" autocomplete="email"></label>
+<button id="saveEmail">Salvar e-mail</button> <button class="secondary" type="reset">Cancelar</button>
+<p class="note">Confirme o endereço com um código de seis dígitos. Só pediremos outro código se você trocar o e-mail.</p>
+<p role="status" id="editError"></p></div></form></div>
+<h2>Minhas pastas</h2><form id="newfolder"><input required maxlength="80" name="name" aria-label="Nome da nova pasta" placeholder="Nova pasta, ex. Vendas"><button>Criar pasta</button></form>
+<nav id="folders" aria-label="Minhas pastas"></nav><p id="feedback" role="status"></p></section>
 <div class="layout"><section class="panel"><h2>Prepare seu arquivo</h2><form id="upload">
-<label for="operation">O que você quer fazer?</label><select id="operation" name="operation"><option value="clean">Limpar dados e baixar Excel</option><option value="csv_to_xlsx">CSV para Excel</option><option value="xlsx_to_csv">Excel para CSV</option><option value="xlsx_to_pdf">Excel para PDF</option><option value="validate">Verificar dados de CSV ou Excel</option></select>
-<label class="drop" for="file"><strong>Escolha um arquivo</strong><span id="file-name">CSV ou XLSX · até 10 MB</span><input id="file" name="file" type="file" accept=".csv,.xlsx" required></label>
+<label for="destination">Salvar em</label><select id="destination" name="folder"></select><label for="operation">O que você quer fazer?</label><select id="operation" name="operation"><option value="clean">Limpar dados e baixar Excel</option><option value="csv_to_xlsx">CSV para Excel</option><option value="xlsx_to_csv">Excel para CSV</option><option value="xlsx_to_pdf">Excel para PDF</option><option value="validate">Verificar dados de CSV ou Excel</option></select>
+<label class="drop" for="file"><strong>Escolha um arquivo</strong><span id="file-name">CSV, XLSX ou XLSM</span><input id="file" name="file" type="file" accept=".csv,.xlsx,.xlsm" required></label>
 <div class="options"><div><label for="separator">Separador do CSV</label><select id="separator" name="separator"><option value="auto">Automático</option><option value="&#9;">Tabulação</option><option value=";">Ponto e vírgula (;)</option><option value=",">Vírgula (,)</option><option value="|">Barra vertical (|)</option></select></div><div><label for="sheet">Número da aba Excel</label><input id="sheet" name="sheet" type="number" min="0" value="0"><small>A primeira aba é 0.</small></div></div>
 <fieldset id="cleaning"><legend>Limpeza opcional</legend>
 <label><input type="checkbox" name="trim"> Remover espaços nas extremidades</label>
 <label><input type="checkbox" name="drop_empty"> Excluir linhas totalmente vazias</label>
 <label><input type="checkbox" name="deduplicate"> Remover linhas iguais e manter a primeira</label>
 <small>Os dados serão exportados como texto. O original permanece intacto.</small></fieldset>
-<p class="note">O PDF é uma tabela dos dados, sem preservar o layout original. Fórmulas são exportadas como texto. CSV deve estar em UTF-8.</p>
+<label id="pdfHeader" hidden>Linha dos títulos<input name="header" type="number" min="0" value="0"><small>0 detecta automaticamente. As linhas anteriores ficam fora da tabela.</small></label>
+<p id="hint" class="note"></p>
 <button type="button" class="secondary" id="preview">Pré-visualizar dados</button>
-<div id="sample" aria-live="polite"></div>
+
 <button id="submit" type="submit">Processar arquivo</button><p id="message" role="status" aria-live="polite"></p>
 </form></section>
-<aside class="panel details"><span class="badge">FILEFLOW 0.2</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Ambiente local de demonstração, sem contas de usuário. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
-<section class="history"><div class="section-title"><h2>Processamentos recentes</h2><button class="secondary" id="refresh" type="button">Atualizar</button></div><div id="jobs" aria-live="polite"><p>Nenhum arquivo processado ainda.</p></div></section>
-<footer>FileFlow · Backend, automação e dados.<span>Word e PDF para Word estão no roteiro de evolução.</span></footer>
-</main><script src="/static/app.js?v=2"></script></body></html>
+<aside id="sample" class="panel" aria-live="polite" hidden></aside><aside class="panel details"><span class="badge">FILEFLOW 0.5</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Apenas sua conta acessa seus arquivos pelo site. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
+<section class="history" hidden><div class="section-title"><h2>Meus arquivos</h2><button class="secondary" id="refresh" type="button">Atualizar</button></div><div id="jobs" aria-live="polite"><p>Nenhum arquivo processado ainda.</p></div></section>
+<footer><a href="#inicio">FileFlow</a>
+</footer>
+</main>
+<dialog id="renameDialog" aria-labelledby="renameTitle">
+<h2 id="renameTitle">Renomear pasta</h2>
+<form id="renameForm"><label>Nome da pasta<input name="name" maxlength="80" required autocomplete="off"></label>
+<p class="error" role="alert" id="renameError"></p>
+<button>Salvar nome</button> <button type="button" class="secondary" id="cancelRename">Cancelar</button></form></dialog>
+<dialog id="linkDialog" aria-labelledby="linkHeading">
+<h2 id="linkHeading">Usar o Google na sua conta FileFlow</h2>
+<p id="linkText"></p><p>Confirme sua senha do FileFlow para manter suas pastas e acessar a mesma conta pelos dois métodos.</p>
+<form id="linkForm"><label>Senha do FileFlow<input type="password" name="password" required maxlength="256" autocomplete="current-password"></label>
+<p role="alert" id="linkError"></p><button>Vincular Google</button> <a href="/">Cancelar</a></form></dialog>
+<dialog id="verifyDialog" aria-labelledby="verifyTitle">
+<h2 id="verifyTitle">Confira sua caixa de entrada</h2>
+<p id="sentTo"></p><p>Digite o código de seis dígitos em até 10 minutos. Confira também a pasta de spam.</p>
+<form id="verifyForm"><label>Código de confirmação<input name="code" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6"></label>
+<p id="verifyError" role="alert"></p>
+<button>Confirmar e-mail</button> <button class="secondary" type="button" id="resend">Reenviar código</button>
+<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/analysis.js?v=50"></script><script src="/static/app.js?v=50"></script></body></html>

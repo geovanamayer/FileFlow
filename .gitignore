@@ -6,3 +6,6 @@ runtime/
 .env
 
 pytest-cache-files-*/
+
+*.dpapi
+.env.*.local
