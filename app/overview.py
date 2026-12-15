@@ -63,7 +63,7 @@ def overview(headers, rows):
 
 
 def overview_pdf(data, scope, term, period, colors=None):
-    from .dashboard import palette_for
+    from .dashboard import PDF_BACKGROUND, palette_for
     colors = palette_for(colors)
     buf = BytesIO()
     c = Canvas(buf, pagesize=(960, 640))
@@ -85,7 +85,7 @@ def overview_pdf(data, scope, term, period, colors=None):
         c.setFont(font, size)
         (c.drawRightString if right else c.drawString)(x, y, text)
 
-    box(0, 0, 960, 640, '#EDF2F7', 0)
+    box(0, 0, 960, 640, PDF_BACKGROUND, 0)
     box(0, 578, 960, 62, navy, 0)
     box(22, 599, 5, 21, colors[1], 2)
     label(36, 601, 'FileFlow   /   Visão geral', 400, 20, '#FFFFFF')

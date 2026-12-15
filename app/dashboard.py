@@ -8,6 +8,9 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.utils import simpleSplit
 
 
+PDF_BACKGROUND = '#DFE0E6'
+
+
 def charts(report, dimension, op, kind):
     values = [v for _, v in report['points']]
     if not values:
@@ -61,6 +64,8 @@ def pdf(report, measure, group, scope, term, colors=None):
         c.drawString(x, y, text)
 
     for page, kind in enumerate(report['charts'], 1):
+        c.setFillColor(HexColor(PDF_BACKGROUND))
+        c.rect(0, 0, 842, 595, fill=1, stroke=0)
         label(36, 551, 'FILEFLOW    /    ANÁLISE DE DADOS', 12, ink)
         label(36, 510, measure + ' por ' + group, 21)
         label(36, 484, 'Filtro: ' + scope + '  /  ' + (term or 'Todos os valores'))
