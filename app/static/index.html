@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=94"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=96"></head>
 <body>
 <header><a class="brand" href="#inicio"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffcf32"/><path stroke="#212120" stroke-width="4" d="M9 24V14m7 10V6m7 18V10"/></svg> FileFlow</a><span>Conversão e qualidade de dados</span><a href="/docs">Documentação da API</a><a hidden id="analysisLink" href="#analise">Análise de dados</a><a hidden id="profileLink" href="#perfil" class="profileLink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2Z"/></svg>Meu perfil</a><button id="theme" class="secondary" type="button" aria-label="Modo noturno">☾ Modo noturno</button></header>
 <section id="access" class="panel"><div class="fileFlowArt" aria-hidden="true"><svg class="stream side0" viewBox="0 0 500 680" fill="none"><path class="trail" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-0s" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="trail" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-2s" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="trail" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-4s" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><circle cx="146" cy="210" r="5" class="port"/><circle cx="172" cy="375" r="5" class="port"/><circle cx="238" cy="512" r="5" class="port"/><circle cx="320" cy="349" r="5" class="port"/><circle cx="75" cy="584" r="5" class="port"/><circle cx="62" cy="125" r="5" class="port"/></svg><svg class="stream labels side0" viewBox="0 0 500 680"><g transform="translate(145 148)" style="color:var(--aqua)"><g class="drifting" style="animation-delay:-0s">
@@ -34,6 +34,7 @@
 <div id="botConversation" hidden>
 <div id="messages" role="log" aria-live="polite"></div><details id="botIdeas" open><summary>Sugestões</summary><div id="quickQuestions">
 <div id="suggestions"></div>
+<button type="button" class="secondary">Sobre o que é essa planilha?</button>
 <button type="button" class="secondary">Resumo executivo</button>
 <button type="button" class="secondary">Ranking dos grupos</button>
 <button type="button" class="secondary">Pareto de 80%</button>
@@ -107,14 +108,14 @@
 <p class="note">Até 6 itens por quadro. Os grupos excluem vazios e erros de planilha. Selecione um título para explorar a coluna.</p>
 </section>
 </section>
-<h2>Qualidade do arquivo completo</h2>
+<details id="qualityDetails"><summary>Qualidade do arquivo <small id="qualityCaption"></small></summary>
 <div id="kpis"></div>
 <section class="panel"><div class="section-title"><h2>Qualidade por coluna</h2><input id="findField" type="search" placeholder="Buscar coluna" aria-label="Buscar coluna"></div>
 <div class="scroll"><table><thead><tr><th>Coluna</th><th>Tipo sugerido</th><th>Vazios</th><th>Distintos</th><th>Preenchimento</th><th>Atípicos</th></tr></thead><tbody id="fields"></tbody></table></div>
 <p class="note">Clique no nome de uma coluna para ver as estatísticas e os valores mais frequentes.</p>
 </section>
 <section class="panel" id="fieldDetails"></section>
-<p class="note">A análise ignora espaços nas extremidades e usa os resultados salvos das fórmulas. Duplicadas são repetições de linhas completas após a primeira. Valores distintos excluem vazios. Atípicos usam a regra de 1,5 × intervalo interquartil com pelo menos quatro números. O desvio padrão é populacional.</p>
+<p class="note">A análise ignora espaços nas extremidades e usa os resultados salvos das fórmulas. Duplicadas são repetições de linhas completas após a primeira. Valores distintos excluem vazios. Atípicos usam a regra de 1,5 × intervalo interquartil com pelo menos quatro números. O desvio padrão é populacional.</p></details>
 </div></section>
 <section class="panel" id="profile" hidden>
 <a href="#inicio">← Voltar ao conversor</a>
@@ -177,4 +178,4 @@
 <form id="verifyForm"><label>Código de confirmação<input name="code" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6"></label>
 <p id="verifyError" role="alert"></p>
 <button>Confirmar e-mail</button> <button class="secondary" type="button" id="resend">Reenviar código</button>
-<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/assistant.js?v=94"></script><script src="/static/analysis.js?v=94"></script><script src="/static/app.js?v=94"></script></body></html>
+<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/assistant.js?v=95"></script><script src="/static/analysis.js?v=95"></script><script src="/static/app.js?v=95"></script></body></html>

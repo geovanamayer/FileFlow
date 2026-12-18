@@ -76,6 +76,8 @@ function renderAnalysis(data, filename, url, body, id) {
     }
   };
   $('reportTitle').textContent = filename;
+  $('qualityDetails').open = false;
+  $('qualityCaption').textContent = format(data.rows)+' linhas · '+data.columns.length+' colunas';
   metrics($('kpis'), [['Linhas',data.rows],['Colunas',data.columns.length],
     ['Células vazias',data.missing],['Linhas duplicadas',data.duplicates],['Preenchimento',format(data.fill)+'%']]);
   const labels = {min:'Mínimo',max:'Máximo',mean:'Média',median:'Mediana',std:'Desvio padrão',outliers:'Atípicos'};
@@ -105,7 +107,7 @@ function renderAnalysis(data, filename, url, body, id) {
     const tbody = $('fields');
     tbody.replaceChildren();
     const visible = data.columns.filter(c=>c.name.toLowerCase().includes(filter.value.trim().toLowerCase()));
-    $('fieldDetails').hidden = !visible.length;
+    $('fieldDetails').hidden = true;
     if (!visible.length) {
       const cell = tbody.insertRow().insertCell();
       cell.colSpan = 6;
@@ -119,10 +121,11 @@ function renderAnalysis(data, filename, url, body, id) {
       for (const value of [c.type,c.missing,c.unique,format(c.fill)+'%',c.stats?.outliers]) row.insertCell().textContent = format(value);
       row.onclick = () => {
         for (const r of tbody.rows) r.classList.toggle('selectedField',r===row);
+        $('fieldDetails').hidden = false;
         detail(c);
       };
     }
-    tbody.rows[0].click();
+
   };
   filter.oninput();
   $('exportReport').onclick = () => {
@@ -227,7 +230,7 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
   };
   $('botIdeas').open = true;
   $('askLocal').disabled = false;
-  say('Encontrei '+columns.length+' colunas. Pergunte sobre os dados ou peça um gráfico. Vou usar os filtros do painel.');
+  say('Posso explicar a planilha, comparar resultados ou montar um gráfico. Vou usar os filtros do painel.');
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const suggestions = $('suggestions');
@@ -685,7 +688,8 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
           end.value = info.end;
         }
         const scope = [data.period,term.value && 'Contém '+term.value].filter(Boolean).join(' · ');
-        say([info.source,info.title,scope,info.text].filter(Boolean).join(' · '));
+        say(info.kind === 'explicar' ? [scope,info.text].filter(Boolean).join('\n\n')
+          : [info.title,scope,info.text].filter(Boolean).join(' · '));
       }
       result = data;
       offline.disabled = false;

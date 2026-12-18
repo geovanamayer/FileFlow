@@ -10,7 +10,7 @@ from fastapi import HTTPException
 
 MODEL = Path(__file__).resolve().parents[1] / 'runtime' / 'qwen.gguf'
 LOCK = threading.Lock()
-INTENTS = ('resumo', 'ranking', 'pareto', 'anomalias', 'comparar', 'desconhecido')
+INTENTS = ('explicar', 'resumo', 'ranking', 'pareto', 'anomalias', 'comparar', 'desconhecido')
 
 
 @lru_cache(maxsize=1)
@@ -23,7 +23,7 @@ def infer(question):
     from llama_cpp import LlamaGrammar
     grammar = LlamaGrammar.from_string('root ::= ' + ' | '.join(f'"{i}"' for i in INTENTS), verbose=False)
     prompt = ('<|im_start|>system\nClassifique a pergunta em português. Responda uma palavra. '
-              'resumo = visão geral dos dados; ranking = maiores ou menores valores por grupo; '
+              'explicar = assunto ou finalidade da planilha; resumo = estatísticas gerais; ranking = maiores ou menores valores por grupo; '
               'pareto = concentração de 80%; anomalias = valores atípicos; comparar = dois períodos; '
               'desconhecido = outras perguntas.<|im_end|>\n<|im_start|>user\n'
               'Faça um resumo executivo<|im_end|>\n<|im_start|>assistant\nresumo<|im_end|>\n<|im_start|>user\n'
@@ -62,7 +62,8 @@ def plan(headers, rows, query):
         q = q[:store.start()] + q[store.end():]
     if re.search(r'\b(ontem|hoje|semana|mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b', q) and not dates:
         raise HTTPException(422, 'Use datas completas em DD/MM/AAAA para definir o período.')
-    rules = [('comparar', r'compar|variacao|crescimento|periodo anterior'),
+    rules = [('explicar', r'\b(sobre o ?que|do que se trata|assunto|finalidade|o que (essa|esta|a) (planilha|base|tabela)|o que tem|o que ha|o que contem|o que significa a coluna|quais (as |sao as )?(colunas|campos|cabecalhos)|me fale (da|dessa|sobre)|explique|explica|descreva|descreve|para que serve|pra que serve)\b'),
+             ('comparar', r'compar|variacao|crescimento|periodo anterior'),
              ('pareto', r'pareto|\b80\b'), ('anomalias', r'anomali|atipic|outlier|fora do padrao'),
              ('resumo', r'resum|visao geral|panorama|como esta a base'),
              ('ranking', r'maior|menor|ranking|lider|melhor|mais|menos|top '),
@@ -87,7 +88,7 @@ def plan(headers, rows, query):
         source = 'Regras locais'
     elif intent not in INTENTS[:-1]:
         raise HTTPException(422, 'Posso resumir, ordenar grupos, investigar anomalias, calcular Pareto ou comparar períodos.')
-    if intent == 'resumo':
+    if intent in ('resumo', 'explicar'):
         return intent, source
     if intent == 'comparar':
         q = re.sub(r'\b[0-9]+\b', '', q)
@@ -122,6 +123,81 @@ def fmt(value):
     return f'{value:,.4f}'.rstrip('0').rstrip('.').translate(str.maketrans(',.', '.,'))
 
 
+def explain_sheet(headers, rows, question):
+    """Describe only populated fields and the current filtered rows."""
+    from collections import Counter
+    from .overview import ERRORS
+
+    names = [norm(h) for h in headers]
+    q = norm(question)
+    if not rows:
+        return 'Nenhum registro corresponde aos filtros. Tente limpar os filtros.'
+    if re.search(r'\b(colunas|campos|cabecalhos)\b', q):
+        shown = ', '.join(h[:60] for h in headers[:12])
+        tail = ' Abra Qualidade do arquivo para consultar a lista completa.' if len(headers) > 12 else ''
+        return f'Encontrei {len(headers)} colunas. {shown}.' + tail
+
+    def counts(i):
+        return Counter(row[i] for row in rows if row[i] and row[i] not in ERRORS)
+
+    def examples(values):
+        return ', '.join('“' + v[:55] + '”' for v, _ in values.most_common(3))
+
+    if re.search(r'\b(coluna|campo)\b', q):
+        matches = [i for i, n in enumerate(names) if n and f' {n} ' in f' {q} ']
+        if not matches:
+            return 'Qual coluna você quer entender? Use o nome que aparece no cabeçalho.'
+        i = max(matches, key=lambda j: len(names[j]))
+        values = counts(i)
+        if not values:
+            return f'A coluna {headers[i]} não contém valores preenchidos sem erro neste recorte.'
+        return (f'Em {headers[i]}, encontrei {sum(values.values())} células preenchidas sem erro '
+                f'e {len(values)} valores diferentes. Exemplos: {examples(values)}.')
+
+    active = [i for i in range(len(headers)) if any(r[i] and r[i] not in ERRORS for r in rows)]
+
+    def find(pattern):
+        return next((i for i in active if re.search(r'\b(?:' + pattern + r')\b', names[i])), None)
+
+    product = find('produto|produtos|material|sku|item|mercadoria')
+    if product is None:
+        product = find('descricao|desc produto')
+    store = find('loja|filial|unidade|lojas')
+    supplier = find('produtores|produtor|fornecedor|fornecedores')
+    group = find('cluster|categoria|cat|departamento')
+    amount = find('quantidade|qtd|qtde|volume')
+    date = find('data|emissao|periodo')
+    if find('pedido|pedidos|encomenda') is not None:
+        topic = 'pedidos'
+    elif find('vendas|venda|faturamento|receita') is not None:
+        topic = 'vendas ou faturamento'
+    elif find('estoque|saldo estoque|disponibilidade') is not None:
+        topic = 'estoque ou disponibilidade'
+    elif product is not None and (store is not None or group is not None or supplier is not None):
+        topic = 'produtos'
+    elif find('cpf|funcionario|matricula') is not None:
+        topic = 'cadastros de pessoas'
+    else:
+        topic = None
+    parts = [f'Pelos campos preenchidos, a planilha parece reunir dados de {topic}.' if topic
+             else 'Não consegui identificar o assunto com segurança só pelos cabeçalhos.']
+    relevant = list(dict.fromkeys(i for i in (product, store, supplier, group, amount, date) if i is not None))
+    fields = relevant or active[:5]
+    if fields:
+        parts.append('Os campos que ajudam a entender a base são ' + ', '.join(headers[i][:55] for i in fields) + '.')
+    if product is not None and topic == 'produtos':
+        parts.append('Exemplos de itens: ' + examples(counts(product)) + '.')
+    dimension = next((i for i in (group, store, supplier) if i is not None), None)
+    if dimension is not None:
+        values = counts(dimension)
+        label, total = values.most_common(1)[0]
+        parts.append(f'Em {headers[dimension]}, “{label[:55]}” aparece em {total} de {len(rows)} registros.')
+        parts.append(f'Experimente perguntar “Contagem de registros por {headers[dimension]}”.')
+    elif not active:
+        parts.append('Não há valores preenchidos sem erro no recorte atual.')
+    return '\n\n'.join(parts)
+
+
 def answer(intent, source, query, headers, report, points, rows, values, previous=None):
     op = query['op']
     measure = dict(count='Contagem', sum='Soma', mean='Média', min='Mínimo', max='Máximo')[op]
@@ -129,6 +205,10 @@ def answer(intent, source, query, headers, report, points, rows, values, previou
         measure += ' de ' + headers[query['metric']]
     title = measure + ' por ' + headers[query['group']]
     info = dict(source=source, title=title, group=query['group'], metric=query['metric'], op=op)
+    if intent == 'explicar':
+        report['insight'] = dict(info, title='Sobre a planilha', kind='explicar',
+                                 text=explain_sheet(headers, rows, query['question']))
+        return
     ordered = sorted(points, key=lambda p: -p[1])
     if intent == 'comparar':
         def display(r):

@@ -60,3 +60,18 @@ def test_large_panel():
     tmp_path.rmdir()
     assert report['points'] == [('0001', 500000), ('0002', 100000)]
     assert report['total'] == 600000
+
+
+def test_explain_sheet_with_real_headers(monkeypatch):
+    monkeypatch.setattr(insights, 'infer', lambda _: pytest.fail('Regra conhecida'))
+    for prompt in ['sobre oque é essa planilha', 'Sobre o que é essa planilha?', 'Me explica essa base']:
+        info = ask(prompt)['insight']
+        assert info['kind'] == 'explicar'
+        assert 'produtos' in info['text'] and 'Rosa' in info['text']
+        assert '1037' in info['text'] and 'Maior resultado' not in info['text']
+    assert 'Quantidade' in ask('Quais são as colunas?')['insight']['text']
+    assert '3 valores diferentes' in ask('Explique a coluna Produto')['insight']['text']
+    assert 'segurança' in insights.explain_sheet(['X'], [['42']], 'sobre o que é?')
+    text = insights.explain_sheet(['TP','DESCRICAO','CLUSTER','PRODUTORES'],
+                                  [['PDV','Rosa','CASH','A'],['PDV','#N/A','CASH','B']], 'explique')
+    assert 'CASH' in text and 'Rosa' in text and '#N/A' not in text
