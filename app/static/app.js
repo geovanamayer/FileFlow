@@ -501,6 +501,7 @@ function route() {
   const profileView = location.hash === '#perfil';
   const analysisView = location.hash === '#analise';
   $('analysis').hidden = !analysisView;
+  syncBot();
   $('profile').hidden = !profileView;
   document.querySelector('.layout').hidden = profileView || analysisView;
   if (analysisView) {

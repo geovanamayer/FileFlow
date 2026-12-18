@@ -220,7 +220,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title='FileFlow', version='0.11.0', lifespan=lifespan)
+app = FastAPI(title='FileFlow', version='0.12.0', lifespan=lifespan)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 

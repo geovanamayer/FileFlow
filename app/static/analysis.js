@@ -30,6 +30,11 @@ function uploadFile(url, body, progress, status, current, nextStep) {
 
 async function runAnalysis(url, filename, body) {
   const id = ++analysisRequest;
+  const sourceFile = $('analyzeForm').elements.file.files[0];
+  botBusy = true;
+  botReport = null;
+  $('customResult').hidden = $('hideChart').hidden = true;
+  syncBot();
   const status = $('analysisStatus');
   $('report').hidden = true;
   status.textContent = 'Analisando ' + filename + '…';
@@ -48,10 +53,15 @@ async function runAnalysis(url, filename, body) {
       body = undefined;
     }
     renderAnalysis(data, filename, url, body, id);
+    botReport = {file:sourceFile, name:filename};
   } catch(err) {
     if (id === analysisRequest) status.textContent = err.message;
   } finally {
-    if (id === analysisRequest) $('analysisProgress').hidden = true;
+    if (id === analysisRequest) {
+      $('analysisProgress').hidden = true;
+      botBusy = false;
+      syncBot();
+    }
   }
 }
 
@@ -146,6 +156,9 @@ document.addEventListener('DOMContentLoaded', () => {
     $('analysisStatus').textContent = '';
     $('analysisProgress').hidden = true;
     analysisRequest++;
+    botBusy = false;
+    botReport = null;
+    syncBot();
   };
   form.elements.file.onchange();
   $('analysisFolder').onchange = e => fill(destination,e.target.value);
@@ -209,9 +222,12 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
   const chat = $('askChart');
   chat.reset();
   const say = text => {
-    messages.append(element('p',text));
+    messages.append(element('p',text,text.startsWith('Você · ') ? 'userBubble' : 'botBubble'));
     messages.scrollTop = messages.scrollHeight;
   };
+  $('botIdeas').open = true;
+  $('askLocal').disabled = false;
+  say('Encontrei '+columns.length+' colunas. Pergunte sobre os dados ou peça um gráfico. Vou usar os filtros do painel.');
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const suggestions = $('suggestions');
@@ -227,6 +243,11 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
   }
   if (measure) prompts.push('Média de ' + measure.name);
   if (shop) prompts.push('Quantos registros na ' + columns[shop.index].name + ' ' + shop.value + '?');
+  const selectedFile = $('analyzeForm').elements.file.files[0];
+  if (selectedFile) {
+    if (/\.csv$/i.test(selectedFile.name)) prompts.push('Converter para Excel');
+    else prompts.push('Converter para PDF', 'Converter para CSV');
+  }
   for (const prompt of prompts.filter(p => p.length <= 300)) {
     const button = element('button', prompt, 'secondary');
     button.type = 'button';
@@ -241,7 +262,12 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
     e.preventDefault();
     const question = chat.elements[0].value.trim();
     if (!question) return;
+    $('botIdeas').open = false;
     say('Você · '+question);
+    if (prepareFromChat(normalize(question), say)) {
+      chat.reset();
+      return;
+    }
     if (!/^(?:(?:gerar?|criar?|mostrar?) (?:um )?)?grafico\b/.test(normalize(question))) {
       if (!controls.reportValidity()) return;
       chat.reset();
@@ -323,6 +349,7 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
     button.disabled = busy;
   }
   const palettes = [
+    ['#e8ad06','#169b85','#e37043','#9372ce','#b44676','#77a143'],
     ['#115b82','#00ac92','#ebac42','#de6066','#7764c3','#489adc'],
     ['#146957','#65b66a','#bbbe53','#df7340','#4897a1','#918568'],
     ['#b84937','#ff985b','#dda62b','#a63573','#8554ab','#40759f'],
@@ -333,14 +360,14 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
   let colors = palettes[0].slice();
   try {
     const saved = JSON.parse(localStorage.getItem('fileflow.palette'));
-    if (Array.isArray(saved) && saved.length===6 && saved.every(c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c))) colors=saved;
+    if (Array.isArray(saved) && saved.length===6 && saved.every(c=>typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c))) colors=saved.join() === palettes[1].join() && !localStorage.getItem('fileflow.solar') ? palettes[0].slice() : saved;
   } catch {}
   swatches.replaceChildren();
   function repaint() {
     const index = palettes.findIndex(p=>p.join()===colors.join());
-    picker.selectedIndex = index < 0 ? 4 : index;
+    picker.selectedIndex = index < 0 ? palettes.length : index;
     colors.forEach((c,i)=>swatches.children[i].value=c);
-    try { localStorage.setItem('fileflow.palette',JSON.stringify(colors)); } catch {}
+    try { localStorage.setItem('fileflow.solar','1'); localStorage.setItem('fileflow.palette',JSON.stringify(colors)); } catch {}
     if (result) {
       overview(result.overview);
       draw();
@@ -355,7 +382,7 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
     swatches.append(input);
   });
   picker.onchange=()=>{
-    if (picker.selectedIndex===4) {swatches.firstChild.focus(); return;}
+    if (picker.selectedIndex===palettes.length) {swatches.firstChild.focus(); return;}
     colors=palettes[picker.selectedIndex].slice();
     repaint();
   };
@@ -390,8 +417,7 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
           group.value = panel.index;
           op.value = 'count';
           kind.value = 'auto';
-          controls.requestSubmit();
-          $('biMetrics').scrollIntoView({block:'center'});
+          controls.requestSubmit($('showChart'));
         };
         box.append(explore);
       } else {
@@ -555,8 +581,8 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
   }
   const title = $('chartTitle');
   const showResult = () => {
-    title.focus({preventScroll:true});
-    title.scrollIntoView({block:'start'});
+    $('customResult').hidden = $('hideChart').hidden = false;
+    openPanel(true);
   };
   chat.elements[0].placeholder = 'Gráfico de contagem por ' + group.selectedOptions[0].text;
   function syncMetric() {
