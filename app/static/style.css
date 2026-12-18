@@ -278,3 +278,6 @@ body{isolation:isolate}
 @media(max-width:650px){.filterChoices{grid-template-columns:1fr}#storeHint{grid-column:auto!important}#showChart{width:100%}}
 
 #analysisProgress,#conversionProgress{width:100%;height:10px;margin-top:12px;accent-color:#4269e8}
+#suggestions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+#suggestions:empty{display:none}
+#suggestions button{border-left:3px solid #5486ed;text-align:left;overflow-wrap:anywhere}

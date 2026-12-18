@@ -214,6 +214,24 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
   };
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const suggestions = $('suggestions');
+  suggestions.replaceChildren();
+  const measure = columns.find(c => c.stats && !/^(loja|filial|unidade|id|cod)$/i.test(c.name));
+  const category = columns.find(c => /^(loja|produto|filial|categoria|cluster)$/i.test(c.name) && c !== measure)
+    || columns.find(c => c.type === 'Texto' && c !== measure);
+  const shop = stores.find(s => /^\d+$/.test(s.value) && /^(loja|filial|unidade)$/i.test(columns[s.index].name));
+  const prompts = [];
+  if (category && measure) {
+    prompts.push('Top 5 ' + category.name + ' por ' + measure.name);
+    prompts.push('Gráfico de barras de soma de ' + measure.name + ' por ' + category.name);
+  }
+  if (measure) prompts.push('Média de ' + measure.name);
+  if (shop) prompts.push('Quantos registros na ' + columns[shop.index].name + ' ' + shop.value + '?');
+  for (const prompt of prompts.filter(p => p.length <= 300)) {
+    const button = element('button', prompt, 'secondary');
+    button.type = 'button';
+    suggestions.append(button);
+  }
   $('quickQuestions').onclick = e => {
     if (e.target.tagName !== 'BUTTON') return;
     chat.elements[0].value = e.target.textContent;
@@ -230,7 +248,16 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
       updateDashboard(question);
       return;
     }
-    const q = normalize(question);
+    const requestText = normalize(question.replace(/\b\d{1,2}\/\d{1,2}\/\d{4}\b/g, ''));
+    const storeCodes = [...requestText.matchAll(/\b(loja|filial|unidade)\s+(\d+)\b/g)];
+    if (storeCodes.length > 1) return say('Escolha uma loja por vez.');
+    let selectedShop = -1;
+    if (storeCodes.length) {
+      const [,name,code] = storeCodes[0];
+      selectedShop = stores.findIndex(s => normalize(columns[s.index].name) === name && s.value === code);
+      if (selectedShop < 0) return say('Confira o código da loja nos filtros.');
+    }
+    const q = storeCodes.length ? requestText.replace(storeCodes[0][0], '').trim() : requestText;
     const dates = [...question.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g)]
       .map(([,d,m,y])=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'));
     if (dates.length > 2 || dates.some(d=>isNaN(Date.parse(d)) || new Date(d).toISOString().slice(0,10)!==d)
@@ -260,6 +287,8 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
     op.value = operation;
     group.value = dimension;
     dateIndex.value = chosenDate;
+    if (selectedShop >= 0) storeChoice.value = String(selectedShop);
+    if (dates.length || selectedShop >= 0) $('chartFilters').open = true;
     if (dates.length) {
       start.value = dates[0];
       end.value = dates[1] || dates[0];
@@ -268,6 +297,7 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
     chat.reset();
     say('Seleção · '+op.selectedOptions[0].text+(operation==='count'?'':' de '+metric.selectedOptions[0].text)+' por '+group.selectedOptions[0].text+
         (start.value || end.value ? ' · '+start.value+' até '+end.value : ' · Todo o período')+
+        (stores[+storeChoice.value] ? ' · '+stores[+storeChoice.value].label : '')+
         (term.value ? ' · Contém '+term.value : '')+'. Para filtrar produtos específicos, use Contém.');
     controls.requestSubmit($('showChart'));
   };
@@ -620,6 +650,10 @@ function dashboard(columns, url, original, id, metrics, format, stores, token) {
         op.value = info.op;
         if (info.op !== 'count') metric.value = info.metric;
         syncMetric();
+        if (info.store) {
+          storeChoice.value = String(stores.findIndex(s => s.index === info.store.index && s.value === info.store.value));
+        }
+        if (info.store || info.start) $('chartFilters').open = true;
         if (info.start) {
           start.value = info.start;
           end.value = info.end;

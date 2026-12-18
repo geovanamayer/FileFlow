@@ -46,23 +46,49 @@ def plan(headers, rows, query):
     question = query['question']
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 300:
         raise HTTPException(422, 'Faça uma pergunta de até 300 caracteres.')
-    q = norm(question)
-    try:
-        predicted = infer(question) if MODEL.is_file() else ''
-    except Exception:
-        predicted = ''
+    query.pop('top_n', None)
+    dates = re.findall(r'\b\d{1,2}/\d{1,2}/\d{4}\b', question)
+    q = norm(re.sub(r'\b\d{1,2}/\d{1,2}/\d{4}\b', '', question))
+    names = [norm(h) for h in headers]
+    store = re.search(r'\b(loja|filial|unidade)\s+(\d+)\b', q)
+    if store:
+        if re.search(r'\b(?:loja|filial|unidade)\s+\d+\b|\b(?:e|ou)\s+\d+\b', q[store.end():]):
+            raise HTTPException(422, 'Escolha uma loja por vez.')
+        indices = [i for i, name in enumerate(names) if name == store[1]]
+        if len(indices) != 1 or not any(r[indices[0]] == store[2] for r in rows):
+            raise HTTPException(422, 'Não encontrei esse código de loja. Confira as opções nos filtros.')
+        query['store'] = dict(index=indices[0], value=store[2])
+        query['question_store'] = True
+        q = q[:store.start()] + q[store.end():]
+    if re.search(r'\b(ontem|hoje|semana|mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b', q) and not dates:
+        raise HTTPException(422, 'Use datas completas em DD/MM/AAAA para definir o período.')
     rules = [('comparar', r'compar|variacao|crescimento|periodo anterior'),
              ('pareto', r'pareto|\b80\b'), ('anomalias', r'anomali|atipic|outlier|fora do padrao'),
-             ('resumo', r'resum|visao geral|panorama|como esta a base'), ('ranking', r'maior|menor|ranking|lider|melhor|mais|menos|top ')]
-    intent = next((name for name, pattern in rules if re.search(pattern, q)), predicted)
-    if intent not in INTENTS[:-1]:
+             ('resumo', r'resum|visao geral|panorama|como esta a base'),
+             ('ranking', r'maior|menor|ranking|lider|melhor|mais|menos|top '),
+             ('calculo', r'\b(soma|somar|total|media|minimo|maximo|quantos|quantas|contagem|disponibilidade)\b')]
+    intent = next((name for name, pattern in rules if re.search(pattern, q)), '')
+    source = 'Regras locais'
+    if not intent and MODEL.is_file():
+        try:
+            intent = infer(question)
+            source = 'IA local'
+        except Exception:
+            intent = ''
+    if dates and intent != 'comparar':
+        if len(dates) > 2:
+            raise HTTPException(422, 'Informe uma data ou um intervalo com início e fim.')
+        query.update(start=dates[0], end=dates[-1], question_dates=True)
+    if intent == 'ranking':
+        top = re.search(r'\btop\s*(\d+)\b', q)
+        if top:
+            query['top_n'] = min(12, max(1, int(top[1])))
+    if intent == 'calculo':
+        source = 'Regras locais'
+    elif intent not in INTENTS[:-1]:
         raise HTTPException(422, 'Posso resumir, ordenar grupos, investigar anomalias, calcular Pareto ou comparar períodos.')
-    source = 'IA local' if predicted == intent else 'Regras locais'
     if intent == 'resumo':
         return intent, source
-    if re.search(r'\d{1,2}/\d{1,2}/\d{4}', question) and intent != 'comparar':
-        raise HTTPException(422, 'Ajuste as datas nos filtros e pergunte sem as datas.')
-    names = [norm(h) for h in headers]
     if intent == 'comparar':
         q = re.sub(r'\b[0-9]+\b', '', q)
     words = {w.rstrip('s') for w in q.split()}
@@ -77,10 +103,13 @@ def plan(headers, rows, query):
         query['group'] = dims[0]
     if len(measures) > 1 or len(dims) > 1:
         raise HTTPException(422, 'Indique uma medida e um agrupamento por vez.')
+    if intent == 'calculo' and not measures and not re.search(r'\b(contagem|registros|linhas)\b', q):
+        raise HTTPException(422, 'Qual coluna numérica devo calcular? Use um dos nomes da planilha.')
     if measures:
         query['metric'] = measures[0]
-        query['op'] = 'mean' if 'media' in q or 'disponibilidade' in q else 'sum'
-    elif 'contagem' in q or 'registros' in q:
+        query['op'] = ('min' if 'minimo' in q else 'max' if 'maximo' in q else
+                       'mean' if 'media' in q or ('disponibilidade' in q and 'soma' not in q) else 'sum')
+    elif 'contagem' in q or 'registros' in q or 'linhas' in q:
         query['op'] = 'count'
     elif re.search(r'\b(vendas?|indisponibilidade|disponibilidade|receita|faturamento|estoque|quantidade|lucro)\b', q):
         raise HTTPException(422, 'Não identifiquei essa medida numérica. Use o nome exato da coluna.')
@@ -121,6 +150,10 @@ def answer(intent, source, query, headers, report, points, rows, values, previou
             text += f" Maior resultado: {ordered[0][0] or '(vazio)'} ({fmt(ordered[0][1])})."
     elif not values:
         text = 'A medida está vazia nesta seleção.'
+    elif intent == 'calculo':
+        text = f"{measure} = {fmt(report['total'])} em {report['used']} registros."
+        if len(ordered) > 1:
+            text += ' ' + ' · '.join(f"{k or '(vazio)'}: {fmt(v)}" for k,v in ordered[:5])
     elif intent == 'anomalias':
         info['title'] = measure if op == 'count' else headers[query['metric']]
         if op == 'count' or len(values)<4:
@@ -147,6 +180,6 @@ def answer(intent, source, query, headers, report, points, rows, values, previou
     else:
         if re.search('menor|menos|pior', norm(query['question'])):
             ordered.reverse()
-        report['points'] = ordered[:12]
-        text = ' · '.join(f"{k or '(vazio)'}: {fmt(v)}" for k,v in ordered[:5])
+        report['points'] = ordered[:query.get('top_n', 12)]
+        text = ' · '.join(f"{k or '(vazio)'}: {fmt(v)}" for k,v in ordered[:query.get('top_n', 5)])
     report['insight'] = dict(info, text=text)

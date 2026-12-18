@@ -240,3 +240,19 @@ variáveis de ambiente de .env.example. Nunca publique .env ou runtime.
 
 Reinicie o servidor. Teste cada login em janela privada e confirme o recebimento
 do código no perfil. Logins sociais têm identidades separadas das contas locais.
+
+## FileFlow 0.11 — análise de arquivos grandes
+
+A análise de CSV, XLSX e XLSM aceita até 500 mil linhas, 100 colunas e 3 milhões de células por tabela. As conversões continuam com os limites anteriores. O processamento mantém as linhas em memória. O cache por sessão expira após 10 minutos e pode ser dispensado se a tabela não couber no orçamento de 128 MiB por processo.
+
+Polars agrupa contagens e somas de inteiros de até 1 bilhão em módulo a partir de 50 mil linhas, exceto agrupamentos por data. Os demais casos usam Python. A leitura de Excel continua com openpyxl.
+
+Em Análise de dados, use o assistente com os cabeçalhos de `examples/lojas.csv` e selecione Data como referência.
+
+- Top 2 lojas por quantidade
+- Média de quantidade na loja 1037 de 01/03/2026 a 31/03/2026
+- Gráfico de barras de soma de quantidade por produto na loja 1037
+
+O ranking limita a exibição a 12 grupos. Os indicadores abrangem todo o recorte filtrado. Limpe os filtros para consultar a base inteira.
+
+Para comparar leitura de CSV e soma por loja em Python, Polars e DuckDB, instale as dependências do projeto e execute `python -m pip install duckdb` e `python benchmark_large.py`. DuckDB é opcional e usado apenas pelo teste. O script compara os resultados para 100 mil e 500 mil linhas sintéticas, sem acessar o banco.

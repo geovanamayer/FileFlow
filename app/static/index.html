@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=92"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><script>try{document.documentElement.dataset.theme=localStorage.getItem('fileflow.theme')||'light'}catch{}</script><title>FileFlow — seus arquivos, prontos para usar</title><link rel="stylesheet" href="/static/style.css?v=93"></head>
 <body>
 <header><a class="brand" href="#inicio">▦ FileFlow</a><span>Conversão e qualidade de dados</span><a href="/docs">Documentação da API</a><a hidden id="analysisLink" href="#analise">Análise de dados</a><a hidden id="profileLink" href="#perfil" class="profileLink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-2a9 7 0 0 1 18 0v2Z"/></svg>Meu perfil</a><button id="theme" class="secondary" type="button" aria-label="Modo noturno">☾ Modo noturno</button></header>
 <section id="access" class="panel"><div class="fileFlowArt" aria-hidden="true"><svg class="stream side0" viewBox="0 0 500 680" fill="none"><path class="trail" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-0s" d="M-30 125H112Q146 125 146 159V315q0 34 34 34H530M-30 558H178q34 0 34 -34V415q0 -34 34 -34H530"/><path class="trail" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-2s" d="M-30 151H138Q172 151 172 185V341q0 34 34 34H530M-30 584H204q34 0 34 -34V441q0 -34 34 -34H530"/><path class="trail" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><path class="signal" style="animation-delay:-4s" d="M-30 177H164Q198 177 198 211V367q0 34 34 34H530M-30 610H230q34 0 34 -34V467q0 -34 34 -34H530"/><circle cx="146" cy="210" r="5" class="port"/><circle cx="172" cy="375" r="5" class="port"/><circle cx="238" cy="512" r="5" class="port"/><circle cx="320" cy="349" r="5" class="port"/><circle cx="75" cy="584" r="5" class="port"/><circle cx="62" cy="125" r="5" class="port"/></svg><svg class="stream labels side0" viewBox="0 0 500 680"><g transform="translate(145 148)" style="color:var(--aqua)"><g class="drifting" style="animation-delay:-0s">
@@ -37,7 +37,7 @@
 <label>Linha dos títulos<input type="number" name="header" value="0" min="0" required></label>
 <label style="grid-column:1/-2">Salvar em<select id="analysisFolder" name="folder"><option value="">Somente analisar (temporário)</option></select></label>
 <button id="analyzeSubmit">Analisar dados</button>
-<small>CSV em UTF-8, XLSX ou XLSM · 0 detecta os títulos automaticamente. Selecione uma pasta para guardar o original e o resumo PDF sem filtros. Downloads personalizados ficam no navegador.</small>
+<small>Até 500 mil linhas, 100 colunas e 3 milhões de células por análise. CSV em UTF-8, XLSX ou XLSM · 0 detecta os títulos automaticamente. Selecione uma pasta para guardar o original e o resumo PDF sem filtros. Downloads personalizados ficam no navegador.</small>
 </form>
 <progress id="analysisProgress" hidden aria-label="Processando planilha"></progress>
 <p id="analysisStatus" role="status"></p>
@@ -65,9 +65,10 @@
 </div></details>
 <div class="section-title"><small>O gráfico se atualiza a cada alteração.</small><button id="showChart">Ver gráfico ↓</button></div>
 </form>
-<details id="biChat"><summary>Assistente de dados · perguntar ou criar por texto</summary>
-<p class="note">Faça uma pergunta ou comece com “Gráfico” e use os nomes das colunas.</p>
+<details id="biChat"><summary>Assistente de dados</summary>
+<p class="note">Use os nomes das colunas. Você pode indicar uma loja pelo código e datas em DD/MM/AAAA. Os demais filtros continuam ativos.</p>
 <div id="quickQuestions">
+<div id="suggestions"></div>
 <button type="button" class="secondary">Resumo executivo</button>
 <button type="button" class="secondary">Ranking dos grupos</button>
 <button type="button" class="secondary">Pareto de 80%</button>
@@ -151,7 +152,7 @@
 <progress id="conversionProgress" aria-label="Enviando arquivo" hidden></progress>
 <button id="submit" type="submit">Processar arquivo</button><p id="message" role="status" aria-live="polite"></p>
 </form></section>
-<aside id="sample" class="panel" aria-live="polite" hidden></aside><aside class="panel details"><span class="badge">FILEFLOW 0.10</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Apenas sua conta acessa seus arquivos pelo site. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
+<aside id="sample" class="panel" aria-live="polite" hidden></aside><aside class="panel details"><span class="badge">FILEFLOW 0.11</span><h2>Um fluxo transparente.</h2><div class="detail"><b>Conversões de planilhas</b><p>Preserve identificadores e escolha a aba que deseja exportar.</p></div><div class="detail"><b>Validação básica</b><p>Identifique valores vazios e linhas duplicadas em um relatório Excel (.xlsx) para download.</p></div><div class="detail"><b>Acompanhe cada execução</b><p>Consulte o resultado, a quantidade de linhas e os erros encontrados.</p></div><p class="note">Apenas sua conta acessa seus arquivos pelo site. Os arquivos permanecem no armazenamento local até a limpeza manual.</p></aside></div>
 <section class="history" hidden><div class="section-title"><h2>Meus arquivos</h2><button class="secondary" id="refresh" type="button">Atualizar</button></div><div id="jobs" aria-live="polite"><p>Nenhum arquivo processado ainda.</p></div></section>
 <footer><a href="#inicio">FileFlow</a>
 </footer>
@@ -172,4 +173,4 @@
 <form id="verifyForm"><label>Código de confirmação<input name="code" autocomplete="one-time-code" inputmode="numeric" required pattern="[0-9]{6}" maxlength="6"></label>
 <p id="verifyError" role="alert"></p>
 <button>Confirmar e-mail</button> <button class="secondary" type="button" id="resend">Reenviar código</button>
-<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/analysis.js?v=92"></script><script src="/static/app.js?v=92"></script></body></html>
+<button type="button" class="secondary" id="cancelCode">Cancelar</button></form></dialog><script src="/static/analysis.js?v=93"></script><script src="/static/app.js?v=93"></script></body></html>

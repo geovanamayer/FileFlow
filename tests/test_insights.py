@@ -33,3 +33,30 @@ def test_model_selects_only_allowed_action(monkeypatch):
     monkeypatch.setattr(insights, 'infer', lambda _: 'invalid')
     with pytest.raises(HTTPException):
         ask('Qual o destaque?')
+
+
+def test_store_period_and_top(monkeypatch):
+    monkeypatch.setattr(insights, 'infer', lambda _: pytest.fail('Regra conhecida'))
+    result = ask('Média de quantidade na loja 1037 de 01/03/2026 a 31/03/2026')
+    assert result['total'] == 10 and result['used'] == 2
+    assert result['insight']['store']['value'] == '1037'
+    assert result['insight']['start'] == '2026-03-01'
+    assert ask('Top 1 lojas por quantidade')['points'] == [('1037', 23)]
+    assert ask('Quantos registros na loja 1050?')['total'] == 1
+    for q in ['Soma de quantidade na loja 9999', 'Média de custo', 'Soma de quantidade em março']:
+        with pytest.raises(HTTPException):
+            ask(q)
+
+
+def test_large_panel():
+    from uuid import uuid4
+    tmp_path = Path('runtime') / uuid4().hex
+    tmp_path.mkdir()
+    path = tmp_path / 'big.csv'
+    path.write_text('Loja;Quantidade\n' + '0001;10\n0002;2\n' * 50000)
+    query = dict(group=0, metric=1, field=-1, term='', op='sum')
+    report = analyze(path, ';', 0, 0, json.dumps(query))
+    path.unlink()
+    tmp_path.rmdir()
+    assert report['points'] == [('0001', 500000), ('0002', 100000)]
+    assert report['total'] == 600000

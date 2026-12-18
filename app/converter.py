@@ -7,18 +7,37 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 MAX_ROWS = 50000
 MAX_COLUMNS = 100
+ANALYSIS_ROWS = 500_000
+ANALYSIS_CELLS = 3_000_000
 
 
-def read_table(path: Path, separator: str, sheet: int = 0, cached=False):
+def read_table(path: Path, separator: str, sheet: int = 0, cached=False, analysis=False):
+    limit = ANALYSIS_ROWS if analysis else MAX_ROWS
+
+    def check(height, width):
+        if height > limit or width > MAX_COLUMNS:
+            if analysis:
+                raise ValueError('Análise limitada a 500.000 linhas e 100 colunas.')
+            raise ValueError('Limite: 50.000 linhas e 100 colunas.')
+        if analysis and height * width > ANALYSIS_CELLS:
+            raise ValueError('A análise comporta até 3 milhões de células. Selecione menos colunas.')
+
+    pool = {}
+    def compact(row):
+        if analysis and len(pool) < 30000:
+            return [pool.setdefault(v, v) if len(v) <= 64 else v for v in row]
+        return row
+
     if path.suffix == '.csv':
         with path.open(encoding='utf-8-sig', newline='') as stream:
             reader = csv.reader(stream, delimiter=separator, strict=True)
             headers = next(reader, [])
             rows = []
-            for row in islice(reader, MAX_ROWS + 1):
+            for row in islice(reader, limit + 1):
                 if len(row) > len(headers):
                     raise ValueError('Mais campos que cabeçalhos. Confira o separador.')
-                rows.append(row + [''] * (len(headers) - len(row)))
+                check(len(rows)+1, len(headers))
+                rows.append(compact(row + [''] * (len(headers) - len(row))))
     else:
         stream = path.open('rb')
         try:
@@ -39,11 +58,10 @@ def read_table(path: Path, separator: str, sheet: int = 0, cached=False):
                             if row[i - 1] is not None and row[i - 1] != ''), 0)
                 if not end:
                     continue
-                if index > MAX_ROWS or end > MAX_COLUMNS:
-                    raise ValueError('Limite: 50.000 linhas e 100 colunas.')
                 width = max(width, end)
+                check(index, width)
                 records.extend([] for _ in range(index - len(records)))
-                records.append(['' if v is None else str(v) for v in row[:end]])
+                records.append(compact(['' if v is None else str(v) for v in row[:end]]))
             for record in records:
                 record.extend([''] * (width - len(record)))
             headers = records[0] if records else []
@@ -53,8 +71,7 @@ def read_table(path: Path, separator: str, sheet: int = 0, cached=False):
             stream.close()
     if not headers:
         raise ValueError('Arquivo vazio ou sem cabeçalho.')
-    if len(rows) > MAX_ROWS or len(headers) > MAX_COLUMNS:
-        raise ValueError('Limite: 50.000 linhas e 100 colunas.')
+    check(len(rows), len(headers))
     return headers, rows
 
 
@@ -91,7 +108,7 @@ def prepare(source, separator, sheet, options):
     if separator == 'auto':
         separator = detect(source) if source.suffix == '.csv' else ';'
     pdf = options.get('pdf', False)
-    headers, rows = read_table(source, separator, sheet, cached=pdf)
+    headers, rows = read_table(source, separator, sheet, cached=pdf, analysis=options.get('analysis', False))
     start = 0
     if pdf:
         records = [headers, *rows]

@@ -105,6 +105,8 @@ def summarize(rows, headers, options):
     previous = None
     if 'question' in query:
         from .insights import plan, answer
+        query.pop('question_dates', None)
+        query.pop('question_store', None)
         intent, source = plan(headers, rows, query)
         group, metric, op = query['group'], query['metric'], query['op']
         if intent == 'comparar':
@@ -143,7 +145,10 @@ def summarize(rows, headers, options):
     if query.get('interactive'):
         from .interactive import interactive
         return interactive(headers, rows, query, dimension)
+    # Bound integer sums so they remain exact with both engines.
+    fast = len(rows) >= 50000 and dimension['type'] != 'Data' and op in ('count', 'sum')
     buckets = {}
+    keys, values = [], []
     selected = []
     for row in rows:
         if store is not None and (row[idx] != exact if exact is not None else not positive(row[idx])):
@@ -164,10 +169,20 @@ def summarize(rows, headers, options):
         key = row[group]
         if key and dimension['type'] == 'Data':
             key = date_value(key).isoformat()
-        buckets.setdefault(key, []).append(1 if op == 'count' else number(row[metric]))
+        value = 1 if op == 'count' else number(row[metric])
+        if fast and op == 'sum' and (not value.is_integer() or abs(value) > 10**9):
+            fast = False
+        keys.append(key)
+        values.append(value)
     aggregate = dict(count=len, sum=math.fsum, mean=statistics.fmean, min=min, max=max)[op]
-    values = [v for bucket in buckets.values() for v in bucket]
-    points = [(key, aggregate(bucket)) for key, bucket in buckets.items()]
+    if fast and keys:
+        import polars as pl
+        frame = pl.DataFrame({'group': keys, 'value': values})
+        points = frame.group_by('group', maintain_order=True).agg(pl.col('value').sum()).rows()
+    else:
+        for key, value in zip(keys, values):
+            buckets.setdefault(key, []).append(value)
+        points = [(key, aggregate(bucket)) for key, bucket in buckets.items()]
     if dimension['type'] == 'Data':
         points.sort(key=lambda pair: pair[0] or '9999-99')
     elif 'stats' in dimension:
@@ -179,7 +194,9 @@ def summarize(rows, headers, options):
                 total=aggregate(values) if values else None, points=points[:12])
     if 'question' in query:
         answer(intent, source, query, headers, report, points, selected, values, previous)
-        if previous is not None:
+        if query.get('question_store'):
+            report['insight']['store'] = query['store']
+        if (previous is not None or query.get('question_dates')):
             report['insight']['start'] = lower.isoformat()
             report['insight']['end'] = upper.isoformat()
     if query.get('smart') and selected:
@@ -203,7 +220,7 @@ def summarize(rows, headers, options):
 
 def analyze(path, separator, sheet, header, dashboard='', summary_path=None, session_key=None):
     try:
-        headers, rows, metrics = prepare(path, separator, sheet, {'pdf': True, 'header': header, 'trim': True})
+        headers, rows, metrics = prepare(path, separator, sheet, {'pdf': True, 'header': header, 'trim': True, 'analysis': True})
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except Exception as exc:
@@ -216,7 +233,7 @@ def analyze(path, separator, sheet, header, dashboard='', summary_path=None, ses
         from .overview import overview, overview_pdf
         summary_path.write_bytes(overview_pdf(overview(headers, rows, True), 'Todas as colunas', '', '').body)
     duplicates = len(rows) - len(set(map(tuple, rows)))
-    columns = [describe(name, col) for name, col in zip(headers, zip(*rows))]
+    columns = [describe(name, [r[i] for r in rows]) for i, name in enumerate(headers)]
     missing = sum(c['missing'] for c in columns)
     report = dict(stores=store_options(headers, rows), rows=len(rows), columns=columns, duplicates=duplicates, missing=missing,
                 header=metrics['header_row'], fill=round(100*(1-missing/(len(rows)*len(headers))), 2))
