@@ -64,13 +64,16 @@ form.addEventListener('submit', async event => {
       if (!choices.length) throw Error('Selecione pelo menos uma coluna.');
       payload.set('columns', choices.map(c => c.value).join(','));
     }
-    const response = await fetch('/api/jobs',{method:'POST',body:payload});
+    const progress = $('conversionProgress');
+    progress.removeAttribute('value');
+    progress.hidden = false;
+    const response = await uploadFile('/api/jobs', payload, progress, message, () => true, 'Preparando a conversão…');
     const result = await readResponse(response);
     if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Confira os campos do formulário.');
     choose(null, true);
     message.textContent = 'Arquivo recebido em '+(payload.get('folder') || 'Sem pasta')+'. Acompanhe o resultado abaixo.'; await refresh();
   } catch (error) { message.textContent = error.message; }
-  finally { button.disabled = false; }
+  finally { $('conversionProgress').hidden = true; button.disabled = false; }
 });
 document.querySelector('#refresh').addEventListener('click',refresh);
 

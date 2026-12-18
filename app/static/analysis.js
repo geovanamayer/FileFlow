@@ -5,13 +5,39 @@ function analyzeSaved(job) {
 }
 
 let analysisRequest = 0;
+
+function uploadFile(url, body, progress, status, current, nextStep) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.upload.onprogress = e => {
+      if (!current() || !e.lengthComputable) return;
+      progress.value = e.loaded / e.total;
+      status.textContent = 'Enviando planilha · ' + Math.floor(progress.value * 100) + '%';
+    };
+    xhr.upload.onload = () => {
+      if (!current()) return;
+      progress.removeAttribute('value');
+      status.textContent = nextStep;
+    };
+    xhr.onload = () => resolve(new Response(xhr.responseText, {
+      status:xhr.status, headers:{'Content-Type':xhr.getResponseHeader('Content-Type') || ''}
+    }));
+    xhr.onerror = xhr.onabort = () => reject(new Error('Falha ao enviar a planilha.'));
+    xhr.send(body);
+  });
+}
+
 async function runAnalysis(url, filename, body) {
   const id = ++analysisRequest;
   const status = $('analysisStatus');
   $('report').hidden = true;
   status.textContent = 'Analisando ' + filename + '…';
   try {
-    const res = await fetch(url, body ? {method:'POST', body} : {});
+    const progress = $('analysisProgress');
+    progress.removeAttribute('value');
+    progress.hidden = false;
+    const res = await (body ? uploadFile(url, body, progress, status, () => id === analysisRequest, 'Calculando indicadores da planilha…') : fetch(url));
     const data = await readResponse(res);
     if (id !== analysisRequest) return;
     if (!res.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Confira o arquivo e as opções.');
@@ -24,6 +50,8 @@ async function runAnalysis(url, filename, body) {
     renderAnalysis(data, filename, url, body, id);
   } catch(err) {
     if (id === analysisRequest) status.textContent = err.message;
+  } finally {
+    if (id === analysisRequest) $('analysisProgress').hidden = true;
   }
 }
 
@@ -104,7 +132,7 @@ function renderAnalysis(data, filename, url, body, id) {
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
   $('report').hidden = false;
-  dashboard(data.columns, url, body, id, metrics, format, data.stores || []);
+  dashboard(data.columns, url, body, id, metrics, format, data.stores || [], data.analysis_token);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -116,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     form.elements.sheet.value = 0;
     $('report').hidden = true;
     $('analysisStatus').textContent = '';
+    $('analysisProgress').hidden = true;
     analysisRequest++;
   };
   form.elements.file.onchange();
@@ -131,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 });
 
-function dashboard(columns, url, original, id, metrics, format, stores) {
+function dashboard(columns, url, original, id, metrics, format, stores, token) {
   const controls = $('biControls');
   const {group, metric, field, op, term} = controls.elements;
   const kind = $('chartKind');
@@ -475,9 +504,20 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     offline.disabled = true;
     status.textContent = 'Atualizando filtros…';
   }
+  async function queryPanel({body, signal}) {
+    if (token) {
+      body.set('token', token);
+      const response = await fetch('/api/analysis/query', {method:'POST', body, signal});
+      if (response.status !== 410) return response;
+      token = null;
+      body.delete('token');
+    }
+    if (original) for (const [k,v] of original) body.append(k,v);
+    return fetch(url, {method:'POST', body, signal});
+  }
   function payload(extra = {}) {
     const body = new FormData();
-    if (original) for (const [k,v] of original) body.append(k,v);
+
     const query = {group:+group.value,metric:+metric.value,field:+field.value,op:op.value,
       store:stores[+storeChoice.value] || null,dateIndex:+dateIndex.value,start:start.value,end:end.value,term:term.value,smart:true,colors,kind:kind.value,...extra};
     body.set('dashboard',JSON.stringify(query));
@@ -509,7 +549,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     list.replaceChildren();
     if (selected === '-1') return;
     try {
-      const response = await fetch(url,{method:'POST',body:payload({choices:true})});
+      const response = await queryPanel({body:payload({choices:true})});
       const data = await readResponse(response);
       if (!response.ok || id !== analysisRequest || selected !== field.value) return;
       const fragment = document.createDocumentFragment();
@@ -535,7 +575,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     const current = seq;
     loading(button,true);
     try {
-      const response = await fetch(url,{method:'POST',body:payload({interactive,fields,summaryPdf:brief,pdf:button===download,details:$('pdfDetails').checked})});
+      const response = await queryPanel({body:payload({interactive,fields,summaryPdf:brief,pdf:button===download,details:$('pdfDetails').checked})});
       if (!response.ok || !response.headers.get('content-type')?.startsWith(interactive?'text/html':'application/pdf')) throw Error();
       const blob = await response.blob();
       if (id !== analysisRequest || current !== seq) return;
@@ -570,7 +610,7 @@ function dashboard(columns, url, original, id, metrics, format, stores) {
     ask.textContent = question ? 'Analisando…' : 'Enviar';
     status.textContent = 'Calculando indicadores…';
     try {
-      const response = await fetch(url,{method:'POST',body,signal:pending.signal});
+      const response = await queryPanel({body,signal:pending.signal});
       const data = await readResponse(response);
       if (current !== seq || id !== analysisRequest) return;
       if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Erro ao calcular o painel.');

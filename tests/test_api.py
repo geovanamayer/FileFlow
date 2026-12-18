@@ -449,3 +449,24 @@ def test_analysis_destination():
         assert client.post('/api/analysis',files=files,data=dict(folder='Muffato')).status_code == 404
         assert client.get(url+'/original').status_code == 404
         assert client.get(url+'/download').status_code == 404
+
+
+def test_reuse_analysis_without_upload():
+    import json
+    with TestClient(app) as client:
+        def register():
+            assert client.post('/api/register', data={
+                'username': 'teste.' + uuid4().hex, 'password': 'Ponte vento lua 123'}).is_success
+
+        register()
+        files = {'file': ('data.csv', b'Loja;Valor\nA;10\nB;20\n', 'text/csv')}
+        report = client.post('/api/analysis', files=files, data={'separator': ';'}).json()
+        query = dict(group=0, metric=1, field=0, op='sum', term='B')
+        form = {'token': report['analysis_token'], 'dashboard': json.dumps(query)}
+        route = '/api/analysis/query'
+        assert client.post(route, data=form).json()['points'] == [['B', 20]]
+        form['dashboard'] = json.dumps(dict(query, pdf=True))
+        assert client.post(route, data=form).content.startswith(b'%PDF')
+        client.cookies.clear()
+        register()
+        assert client.post(route, data=form).status_code == 410

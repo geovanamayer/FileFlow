@@ -1,6 +1,8 @@
 import csv
 from pathlib import Path
-from itertools import islice
+from itertools import chain, islice
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.utils import get_column_letter
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 MAX_ROWS = 50000
@@ -130,69 +132,76 @@ def prepare(source, separator, sheet, options):
     return headers, result, stats
 
 
+def literal(ws, value):
+    cell = WriteOnlyCell(ws, value=value)
+    cell.data_type = 's'
+    return cell
+
+
 def convert(source: Path, target: Path, operation: str, separator: str, sheet: int, options=None):
     headers, rows, stats = prepare(source, separator, sheet, {**(options or {}), 'pdf': operation == 'xlsx_to_pdf'})
     separator = stats['separator']
     if operation in ('csv_to_xlsx', 'clean'):
-        workbook = Workbook()
-        ws = workbook.active
-        ws.title = 'Dados'
-        for i, row in enumerate([headers, *rows], 1):
-            for j, value in enumerate(row, 1):
-                ws.cell(i, j, value).data_type = 's'
+        workbook = Workbook(write_only=True)
+        ws = workbook.create_sheet('Dados')
         ws.freeze_panes = 'A2'
-        ws.auto_filter.ref = ws.dimensions
+        ws.auto_filter.ref = f'A1:{get_column_letter(len(headers))}{len(rows)+1}'
+        for row in chain([headers], rows):
+            ws.append([literal(ws, v) if v.startswith(('=', '#')) else v for v in row])
         workbook.save(target)
     elif operation == 'xlsx_to_csv':
         with target.open('w', encoding='utf-8-sig', newline='') as stream:
             writer = csv.writer(stream, delimiter=separator)
-            writer.writerows([[safe_csv(v) for v in row] for row in [headers, *rows]])
+            writer.writerows([safe_csv(v) for v in row] for row in chain([headers], rows))
     elif operation == 'xlsx_to_pdf':
         if len(rows) > 1000:
             raise ValueError('PDF: limite de 1.000 linhas.')
         from app.pdf_export import export_table
         export_table(target, headers, rows, stats['header_row'])
     elif operation == 'validate':
-        issues = []
+        workbook = Workbook(write_only=True)
+        ws = workbook.create_sheet('Ocorrências')
+        ws.freeze_panes = 'A2'
+        for column, width in [('A', 12), ('B', 30), ('C', 45)]:
+            ws.column_dimensions[column].width = width
+        titles = [literal(ws, v) for v in ('linha', 'coluna', 'problema')]
+        for cell in titles:
+            cell.font = Font(bold=True, color='FFFFFF')
+            cell.fill = PatternFill('solid', fgColor='243E8D')
+        ws.append(titles)
+        issues = 0
+        alignment = Alignment(vertical='top', wrap_text=True)
+
+        def report(line, column, problem):
+            nonlocal issues
+            cells = [WriteOnlyCell(ws, value=line), literal(ws, column), literal(ws, problem)]
+            for cell in cells:
+                cell.alignment = alignment
+            ws.append(cells)
+            issues += 1
+
         for index, header in enumerate(headers):
             if not header.strip():
-                issues.append((1, str(index + 1), 'Cabeçalho vazio'))
+                report(1, str(index + 1), 'Cabeçalho vazio')
         seen = set()
         for number, row in enumerate(rows, 2):
             key = tuple(row)
             if key in seen:
-                issues.append((number, '*', 'Linha duplicada'))
+                report(number, '*', 'Linha duplicada')
             seen.add(key)
             for column, value in zip(headers, row):
-                if not str(value).strip():
-                    issues.append((number, column, 'Valor vazio'))
-        workbook = Workbook()
-        ws = workbook.active
-        ws.title = 'Ocorrências'
-        ws.append(['linha', 'coluna', 'problema'])
-        for number, column, problem in issues:
-            ws.append([number, column, problem])
-            # Treat uploaded column names as text, never executable formulas.
-            ws.cell(ws.max_row, 2).data_type = 's'
-        for cell in ws[1]:
-            cell.font = Font(bold=True, color='FFFFFF')
-            cell.fill = PatternFill('solid', fgColor='243E8D')
-        for column, width in [('A', 12), ('B', 30), ('C', 45)]:
-            ws.column_dimensions[column].width = width
-        for row in ws.iter_rows(min_row=2):
-            for cell in row:
-                cell.alignment = Alignment(vertical='top', wrap_text=True)
-        ws.freeze_panes = 'A2'
-        ws.auto_filter.ref = ws.dimensions
+                if not value.strip():
+                    report(number, column, 'Valor vazio')
+        ws.auto_filter.ref = f'A1:C{issues+1}'
         summary = workbook.create_sheet('Resumo')
+        summary.column_dimensions['A'].width = 28
+        summary.column_dimensions['B'].width = 40
         summary.append(['Indicador', 'Resultado'])
         summary.append(['Linhas verificadas', len(rows)])
         summary.append(['Colunas verificadas', len(headers)])
-        summary.append(['Ocorrências', len(issues)])
+        summary.append(['Ocorrências', issues])
         summary.append(['Status', 'Problemas encontrados' if issues else 'Nenhuma ocorrência encontrada'])
-        summary.column_dimensions['A'].width = 28
-        summary.column_dimensions['B'].width = 40
         workbook.save(target)
         workbook.close()
-        return {'rows': len(rows), 'columns': len(headers), 'issues': len(issues)}
+        return {'rows': len(rows), 'columns': len(headers), 'issues': issues}
     return stats

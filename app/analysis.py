@@ -201,7 +201,7 @@ def summarize(rows, headers, options):
     return report
 
 
-def analyze(path, separator, sheet, header, dashboard='', summary_path=None):
+def analyze(path, separator, sheet, header, dashboard='', summary_path=None, session_key=None):
     try:
         headers, rows, metrics = prepare(path, separator, sheet, {'pdf': True, 'header': header, 'trim': True})
     except ValueError as exc:
@@ -218,5 +218,9 @@ def analyze(path, separator, sheet, header, dashboard='', summary_path=None):
     duplicates = len(rows) - len(set(map(tuple, rows)))
     columns = [describe(name, col) for name, col in zip(headers, zip(*rows))]
     missing = sum(c['missing'] for c in columns)
-    return dict(stores=store_options(headers, rows), rows=len(rows), columns=columns, duplicates=duplicates, missing=missing,
+    report = dict(stores=store_options(headers, rows), rows=len(rows), columns=columns, duplicates=duplicates, missing=missing,
                 header=metrics['header_row'], fill=round(100*(1-missing/(len(rows)*len(headers))), 2))
+    if session_key:
+        from .analysis_cache import remember
+        report['analysis_token'] = remember(session_key, headers, rows)
+    return report

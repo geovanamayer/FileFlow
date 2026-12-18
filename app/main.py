@@ -220,7 +220,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title='FileFlow', version='0.9.0', lifespan=lifespan)
+app = FastAPI(title='FileFlow', version='0.10.0', lifespan=lifespan)
 app.mount('/static', StaticFiles(directory=ROOT / 'static'), name='static')
 
 
@@ -424,6 +424,7 @@ def logout(request: Request):
         db.delete(db.get(Login, request.state.key))
         db.commit()
     response = JSONResponse({'ok': True})
+    cache.forget(request.state.key)
     response.delete_cookie('flow')
     return response
 
@@ -584,7 +585,17 @@ def public(job):
             'download_url': f'/api/jobs/{job.id}/download' if job.status == 'completed' else None}
 
 
-from app.analysis import analyze
+from app.analysis import analyze, summarize
+from app import analysis_cache as cache
+
+
+@app.post('/api/analysis/query')
+def query_table(request: Request, token: str = Form(...), dashboard: str = Form(...)):
+    table = cache.lookup(request.state.key, token)
+    if not table:
+        raise HTTPException(410, 'Análise expirada.')
+    headers, rows = table
+    return summarize(rows, headers, dashboard)
 
 
 @app.post('/api/analysis')
@@ -607,7 +618,7 @@ def analyze_upload(request: Request, file: UploadFile = File(...), separator: st
         try:
             with source.open('wb') as stream:
                 copyfileobj(file.file, stream, length=1024*1024)
-            data = analyze(source, separator, sheet, header, summary_path=output)
+            data = analyze(source, separator, sheet, header, summary_path=output, session_key=request.state.key)
             with Session.begin() as db:
                 if not db.get(Folder, (request.state.owner, folder), with_for_update=True):
                     raise HTTPException(404, 'Pasta não encontrada.')
@@ -628,7 +639,7 @@ def analyze_upload(request: Request, file: UploadFile = File(...), separator: st
         try:
             copyfileobj(file.file, tmp, length=1024*1024)
             tmp.close()
-            return analyze(path, separator, sheet, header, dashboard)
+            return analyze(path, separator, sheet, header, dashboard, session_key=request.state.key)
         finally:
             tmp.close()
             path.unlink(missing_ok=True)
@@ -643,7 +654,7 @@ def analyze_original(identifier: str, request: Request, dashboard: str = Form(''
             raise HTTPException(404, 'Arquivo original indisponível.')
         path, separator, sheet = Path(job.source), job.separator, int(job.sheet)
         header = (job.metrics or {}).get('header_row', 0)
-    return analyze(path, separator, sheet, header, dashboard)
+    return analyze(path, separator, sheet, header, dashboard, session_key=request.state.key)
 
 
 @app.post('/api/preview')
